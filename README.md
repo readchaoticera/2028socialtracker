@@ -14,6 +14,7 @@ Live dashboard (Artifact): https://claude.ai/artifact/2fFdChcBnZH9bSjYkD2EzD
 | `src/template.html` | The dashboard page (styles + script); data is injected at build time |
 | `scripts/fetch_counts.py` | Fetches this week's counts and appends a snapshot to the CSV |
 | `scripts/fetch_avatars.py` | Downloads each person's X profile picture into `assets/avatars/` as a face-centred 96px thumbnail (run when adding someone) |
+| `scripts/email_graphic.py` | Renders compact two-column ranking images (one per party) for the newsletter into `email/` (not committed) |
 | `scripts/build.py` | Builds `dist/index.html` (published as the Artifact) and `docs/embed-k7q2m9/` (the embed served by GitHub Pages for the paywalled beehiiv post) |
 
 ## Weekly update
