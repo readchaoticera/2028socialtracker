@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Render compact, newsletter-friendly ranking images (one per party) from the latest snapshot.
 
-  python3 scripts/email_graphic.py            # writes email/ranking-<party>-<date>.png
+  python3 scripts/email_graphic.py              # Democrats: email/ranking-democrats-<date>.png
+  python3 scripts/email_graphic.py --party=R    # Republicans (or --party=D --party=R for both)
 
 The image is laid out at 600 CSS px wide (a typical email column) in two columns and captured at 2x,
 so it stays sharp on phones and retina screens. Uses the pre-installed headless Chromium.
@@ -81,7 +82,7 @@ body {{ margin: 0; background: #ffffff; font-family: Inter, -apple-system, Helve
 #card {{ width: 600px; padding: 18px 18px 12px; background: #ffffff; }}
 .hd {{ display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid {accent}; padding-bottom: 8px; margin-bottom: 10px; }}
 .ttl {{ font-family: "IBM Plex Serif", Georgia, serif; font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }}
-.ttl em {{ font-style: normal; color: {accent}; }}
+.ttl em {{ font-style: normal; color: #0d1117; }}
 .dt {{ font-size: 11px; color: #5b6675; font-weight: 600; white-space: nowrap; }}
 .sub {{ font-size: 10.5px; color: #5b6675; margin: -2px 0 10px; }}
 .cols {{ display: flex; gap: 22px; }}
@@ -123,7 +124,8 @@ const { chromium } = require('playwright');
   await p.locator('#card').screenshot({ path: png });
   await b.close();
 })();"""
-    for party in ("D", "R"):
+    parties = [a.split("=", 1)[1].upper() for a in sys.argv[1:] if a.startswith("--party=")] or ["D"]
+    for party in parties:
         html = out / f".ranking-{party}.html"
         html.write_text(page(data, party))
         png = out / f"ranking-{PARTY[party][0].lower()}-{date}.png"
