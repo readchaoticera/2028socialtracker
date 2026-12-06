@@ -384,7 +384,6 @@ snapshot,candidate,platform,followers,approximate,count_date,source,note
 2026-12-06,whitmer,threads,235928,false,2026-12-06,https://www.threads.com/@gewhitmer,
 2026-12-06,vance,x,5559875,false,2026-12-06,https://api.fxtwitter.com/JDVance,
 2026-12-06,vance,tiktok,3589667,false,2026-12-06,https://www.tiktok.com/@jd,
-2026-12-06,vance,facebook,583000,true,2026-11-23,https://www.facebook.com/100070055152736/,"Page followers, checked by hand; Social Blade has stopped crawling this page"
 2026-12-06,vance,instagram,3072399,false,2026-12-05,https://instastatistics.com/jdvance,
 2026-12-06,cruz,x,7044315,false,2026-12-06,https://api.fxtwitter.com/tedcruz,
 2026-12-06,cruz,tiktok,45939,false,2026-12-06,https://www.tiktok.com/@tedcruz,
@@ -416,3 +415,4 @@ snapshot,candidate,platform,followers,approximate,count_date,source,note
 2026-12-06,pritzker,youtube,22800,true,2026-12-06,https://www.youtube.com/@jbpritzker,
 2026-12-06,booker,youtube,93000,true,2026-12-06,https://www.youtube.com/@CoryBooker,
 2026-12-06,whitmer,youtube,4120,true,2026-12-06,https://www.youtube.com/@gretchenwhitmermi,
+2026-12-06,vance,facebook,583000,true,2026-12-06,https://www.facebook.com/100070055152736/,"Page followers, checked by hand; Social Blade has stopped crawling this page"
