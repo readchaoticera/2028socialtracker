@@ -97,13 +97,24 @@ def parse_compact(t):
 
 
 def fetch_youtube(handle, today):
+    """Channel page header (free). YouTube A/B-tests a layout that omits the count, so retry a few times;
+    if it never appears, fall back to the Social Blade API (1 credit)."""
     h = handle.lstrip("@")
-    page = get(f"https://www.youtube.com/@{h}")
-    m = re.search(r'"content":"([\d.,]+[KMB]?) subscribers?"', page) or re.search(r'"subscriberCountText":\{"simpleText":"([\d.,]+[KMB]?) subscribers?"', page)
-    if not m:
-        raise ValueError("subscriber count not found on channel page")
-    n, rounded = parse_compact(m.group(1))
-    return n, today, f"https://www.youtube.com/@{h}", rounded
+    for attempt in range(5):
+        page = get(f"https://www.youtube.com/@{h}")
+        m = (re.search(r'"content":"([\d.,]+[KMB]?) subscribers?"', page)
+             or re.search(r'"subscriberCountText":\{"simpleText":"([\d.,]+[KMB]?) subscribers?"', page))
+        if m:
+            n, rounded = parse_compact(m.group(1))
+            return n, today, f"https://www.youtube.com/@{h}", rounded
+        time.sleep(2)
+    data = socialblade("youtube", h)
+    daily = sorted(data.get("daily") or [], key=lambda r: r["date"])
+    n = daily[-1].get("subscribers") if daily else None
+    date = daily[-1]["date"][:10] if daily else today
+    if n is None:
+        n = data["statistics"]["total"]["subscribers"]
+    return int(n), date, f"https://socialblade.com/youtube/handle/{h.lower()}", True
 
 
 def socialblade(platform, handle):
