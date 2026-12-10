@@ -45,6 +45,8 @@ Add an entry to `data/candidates.json` with their handle on each platform, then 
 
 For their profile picture on the ranking chart, run `python3 scripts/fetch_avatars.py <id>` (needs `pip install "opencv-python-headless<5"` for face cropping; `data/avatar_crops.json` holds manual crops).
 
+To remove someone, set `"active": false` on them in `data/candidates.json`: they disappear from the dashboard, embeds and newsletter image and are no longer fetched, but their history stays in `data/followers.csv`. Delete the flag to bring them back.
+
 ## Sources
 
 - X: `api.fxtwitter.com/<handle>` (public mirror of the X profile, exact count)

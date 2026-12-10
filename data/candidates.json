@@ -103,7 +103,8 @@
           "handle": "@aoc",
           "url": "https://www.threads.com/@aoc"
         }
-      }
+      },
+      "active": false
     },
     {
       "id": "newsom",
@@ -638,7 +639,8 @@
           "handle": "@gewhitmer",
           "url": "https://www.threads.com/@gewhitmer"
         }
-      }
+      },
+      "active": false
     },
     {
       "id": "vance",

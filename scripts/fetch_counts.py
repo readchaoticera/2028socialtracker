@@ -190,7 +190,7 @@ def fetch_threads(handle, today):
     if not THREADS_CACHE:
         cfg = json.loads((ROOT / "data/candidates.json").read_text())
         hs = [c["accounts"]["threads"]["handle"].lstrip("@") for c in cfg["candidates"]
-              if (c["accounts"].get("threads") or {}).get("handle")]
+              if c.get("active") is not False and (c["accounts"].get("threads") or {}).get("handle")]
         if h not in hs:
             hs.append(h)
         r = subprocess.run(["node", str(ROOT / "scripts/threads_counts.js"), *hs], capture_output=True, text=True, timeout=900)
@@ -245,6 +245,8 @@ def main():
 
     new, problems = [], []
     for c in cfg["candidates"]:
+        if c.get("active") is False:
+            continue  # removed from the dashboard; history kept
         if a.only and c["id"] not in a.only:
             continue
         for p in cfg["platforms"]:

@@ -61,6 +61,8 @@ def main():
     CROPS = {k: v for k, v in json.loads(crops_file.read_text()).items() if not k.startswith("_")} if crops_file.exists() else {}
     only = [a for a in sys.argv[1:] if not a.startswith("--")]
     for c in cfg["candidates"]:
+        if c.get("active") is False:
+            continue
         dest = OUT / f"{c['id']}.jpg"
         if only and c["id"] not in only:
             continue

@@ -15,6 +15,9 @@ def load():
     cfg = json.loads((ROOT / "data/candidates.json").read_text())
     pids = {p["id"] for p in cfg["platforms"]}
     cids = {c["id"] for c in cfg["candidates"]}
+    # "active": false hides a person everywhere while keeping their history in followers.csv
+    inactive = {c["id"] for c in cfg["candidates"] if c.get("active") is False}
+    cfg["candidates"] = [c for c in cfg["candidates"] if c["id"] not in inactive]
     snaps = OrderedDict()
     with open(ROOT / "data/followers.csv", newline="") as f:
         for i, row in enumerate(csv.DictReader(f), start=2):
@@ -23,6 +26,8 @@ def load():
                 sys.exit(f"followers.csv line {i}: unknown candidate '{cid}' (add it to data/candidates.json)")
             if pid not in pids:
                 sys.exit(f"followers.csv line {i}: unknown platform '{pid}'")
+            if cid in inactive:
+                continue
             raw = row["followers"].strip().replace(",", "")
             followers = int(raw) if raw else None
             snaps.setdefault(row["snapshot"].strip(), {}).setdefault(cid, {})[pid] = {
