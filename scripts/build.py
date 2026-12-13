@@ -18,6 +18,7 @@ def load():
     # "active": false hides a person everywhere while keeping their history in followers.csv
     inactive = {c["id"] for c in cfg["candidates"] if c.get("active") is False}
     cfg["candidates"] = [c for c in cfg["candidates"] if c["id"] not in inactive]
+    cfg.pop("notes", None)  # account notes are kept in candidates.json for reference but not shown on the page
     snaps = OrderedDict()
     with open(ROOT / "data/followers.csv", newline="") as f:
         for i, row in enumerate(csv.DictReader(f), start=2):
