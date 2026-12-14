@@ -511,7 +511,6 @@ snapshot,candidate,platform,followers,approximate,count_date,source,note
 2026-12-13,moore,threads,205159,false,2026-12-13,https://www.threads.com/@iamwesmoore,
 2026-12-13,moore,bluesky,2545,false,2026-12-13,https://bsky.app/profile/iamwesmoore.bsky.social,
 2026-12-13,vance,tiktok,3588406,false,2026-12-13,https://www.tiktok.com/@jd,
-2026-12-13,vance,facebook,583000,true,2026-12-06,https://www.facebook.com/100070055152736/,"Page followers, checked by hand; Social Blade has stopped crawling this page"
 2026-12-13,vance,instagram,3073378,false,2026-12-13,https://instastatistics.com/jdvance,
 2026-12-13,cruz,tiktok,46045,false,2026-12-13,https://www.tiktok.com/@tedcruz,
 2026-12-13,cruz,facebook,2891919,false,2026-12-13,https://socialblade.com/facebook/page/tedcruzpage,Page likes (Social Blade)
@@ -542,3 +541,4 @@ snapshot,candidate,platform,followers,approximate,count_date,source,note
 2026-12-13,vance,x,5556602,false,2026-12-13,https://api.fxtwitter.com/JDVance,
 2026-12-13,cruz,x,7042059,false,2026-12-13,https://api.fxtwitter.com/tedcruz,
 2026-12-13,cruz,youtube,78500,true,2026-12-13,https://www.youtube.com/@TedCruzChannel,
+2026-12-13,vance,facebook,583000,true,2026-12-14,https://www.facebook.com/100070055152736/,"Page followers, checked by hand; Social Blade has stopped crawling this page"
