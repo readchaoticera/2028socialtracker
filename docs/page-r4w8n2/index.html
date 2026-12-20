@@ -187,6 +187,9 @@ main[data-party="R"] .party-btn[aria-pressed="true"] { border-bottom-color: var(
 .chip:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chart .line-bg { stroke: var(--line-strong); }
 .chart .line-hi { stroke: var(--mark); }
+.chart .line-all { stroke: var(--mark); stroke-opacity: 0.45; }
+.chart .point-label { fill: var(--ink-soft); font-size: 11px; font-weight: 600; font-family: var(--sans); font-variant-numeric: tabular-nums; }
+.chip-all { font-weight: 600; }
 .panel {
   background: var(--paper-card); border: 1px solid var(--line); border-radius: 12px;
   box-shadow: var(--shadow); padding: 18px 20px 16px; min-width: 0; display: flex; flex-direction: column; gap: 6px;
@@ -499,8 +502,9 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
   }
 
   // ---------- trend chart ----------
-  // Every person is a thin neutral line; the highlighted person is drawn in the accent.
-  // "Growth %" indexes each line to its first tracked week so small accounts compare with large ones.
+  // "All" shows every person on one zero-based scale. Picking a name zooms in: only that person's line,
+  // on a scale fitted to their own range, so a small weekly change is visible. Click "All" (or the
+  // selected name again) to go back. "Growth %" indexes each line to its first tracked week.
   let mode = "abs", focus = null;
   document.querySelectorAll("#mode button").forEach(b => b.addEventListener("click", () => {
     mode = b.dataset.m;
@@ -515,51 +519,89 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
       return { c, pts };
     }).filter(s => s.pts.length);
   }
+  let resizeTimer = null, lastW = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { const w = document.getElementById("trend").clientWidth; if (Math.abs(w - lastW) > 20) { lastW = w; renderTrend(); } }, 150);
+  });
   function renderChips() {
     const ranked = CANDS.filter(c => hasAccount(c.id, platform) && val(latest, c.id, platform) != null)
       .sort((a, b) => (val(latest, b.id, platform) || 0) - (val(latest, a.id, platform) || 0));
-    if (!focus || !ranked.some(c => c.id === focus)) focus = ranked.length ? ranked[0].id : null;
-    document.getElementById("chips").innerHTML = ranked.map(c =>
-      `<button class="chip" type="button" data-c="${c.id}" aria-pressed="${c.id === focus}">${esc(c.name)}</button>`).join("");
+    if (focus && !ranked.some(c => c.id === focus)) focus = null;
+    document.getElementById("chips").innerHTML =
+      `<button class="chip chip-all" type="button" data-c="" aria-pressed="${!focus}">All</button>` +
+      ranked.map(c => `<button class="chip" type="button" data-c="${c.id}" aria-pressed="${c.id === focus}">${esc(c.name)}</button>`).join("");
     document.querySelectorAll("#chips .chip").forEach(b => b.addEventListener("click", () => {
-      focus = b.dataset.c;
-      document.querySelectorAll("#chips .chip").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      const id = b.dataset.c || null;
+      focus = (id && id === focus) ? null : id;   // clicking the zoomed name again goes back to All
+      document.querySelectorAll("#chips .chip").forEach(x => x.setAttribute("aria-pressed", String((x.dataset.c || null) === focus)));
       renderTrend();
     }));
+  }
+  // Number label with as many decimals as the axis step needs (63.20M vs 63.25M, 989.5K).
+  function fmtScaled(v, step) {
+    const a = Math.abs(v);
+    const unit = a >= 1e6 ? 1e6 : a >= 1e3 ? 1e3 : 1, suf = unit === 1e6 ? "M" : unit === 1e3 ? "K" : "";
+    const d = Math.min(3, Math.max(0, Math.ceil(-Math.log10(Math.abs(step) / unit) - 1e-9)));
+    return (v / unit).toFixed(d) + suf;
+  }
+  function fmtPctStep(v, step) {
+    const d = Math.min(2, Math.max(0, Math.ceil(-Math.log10(Math.abs(step)) - 1e-9)));
+    const r = v.toFixed(d);
+    return Number(r) === 0 ? "0%" : (v > 0 ? "+" : "−") + Math.abs(Number(r)).toFixed(d) + "%";
   }
   function renderTrend() {
     const host = document.getElementById("trend");
     const note = document.getElementById("trend-note");
     const plabel = platform === "all" ? "combined followers" : `${PLATFORMS.find(p => p.id === platform).label} followers`;
-    document.getElementById("trend-sub").textContent = mode === "pct"
-      ? `Change in ${plabel} since each person’s first tracked week. Pick a name to highlight it.`
-      : `${plabel[0].toUpperCase() + plabel.slice(1)}, one point per weekly snapshot. Pick a name to highlight it.`;
-    const series = seriesFor();
+    const allSeries = seriesFor();
+    const zoom = focus ? allSeries.find(s => s.c.id === focus) : null;
+    const series = zoom ? [zoom] : allSeries;
+    const who = zoom ? zoom.c.name : "";
+    document.getElementById("trend-sub").textContent = zoom
+      ? (mode === "pct"
+          ? `${who}: change in ${plabel} since their first tracked week, zoomed to their range. Pick All to compare everyone.`
+          : `${who}: ${plabel}, zoomed to their range. Pick All to compare everyone.`)
+      : (mode === "pct"
+          ? `Change in ${plabel} since each person’s first tracked week. Pick a name to zoom in on their growth.`
+          : `${plabel[0].toUpperCase() + plabel.slice(1)}, one point per weekly snapshot. Pick a name to zoom in on their growth.`);
     const n = SNAPS.length;
-    const fmtPct = v => { const r = Math.abs(v) < 10 ? v.toFixed(1) : v.toFixed(0); return Number(r) === 0 ? "0%" : (v > 0 ? "+" : "−") + Math.abs(Number(r)) + "%"; };
-    const fmtV = v => mode === "pct" ? fmtPct(v) : fmtShort(v);
 
-    const W = 760, H = 320, m = { t: 14, r: 150, b: 28, l: 52 };
+    // Draw at the real width on small screens so labels stay readable instead of shrinking.
+    const W = Math.round(Math.min(760, Math.max(320, host.clientWidth || 760)));
+    const narrow = W < 520;
+    const H = narrow ? 280 : 320, m = { t: zoom ? 26 : 14, r: narrow ? 96 : 150, b: 28, l: narrow ? 50 : 64 };
     const iw = W - m.l - m.r, ih = H - m.t - m.b;
-    const all = series.flatMap(s => s.pts.map(p => p.v));
-    if (!all.length) { host.innerHTML = ""; note.hidden = false; note.textContent = "No accounts on this platform yet."; return; }
+    const vals = series.flatMap(s => s.pts.map(p => p.v));
+    if (!vals.length) { host.innerHTML = ""; note.hidden = false; note.textContent = "No accounts on this platform yet."; return; }
     let lo, hi, step;
-    if (mode === "pct") {
-      lo = Math.min(0, ...all); hi = Math.max(0, ...all);
+    if (zoom) {
+      // Fit the scale to this one person's range, with a little headroom.
+      let mn = Math.min(...vals), mx = Math.max(...vals);
+      const minSpan = mode === "pct" ? 0.1 : Math.max(10, Math.abs(mx) * 0.001);
+      if (mx - mn < minSpan) { const mid = (mx + mn) / 2; mn = mid - minSpan / 2; mx = mid + minSpan / 2; }
+      const pad = (mx - mn) * 0.15;
+      step = niceStep((mx - mn + 2 * pad) / 4);
+      lo = Math.floor((mn - pad) / step) * step; hi = Math.ceil((mx + pad) / step) * step;
+      if (mode !== "pct" && lo < 0) lo = 0;
+    } else if (mode === "pct") {
+      lo = Math.min(0, ...vals); hi = Math.max(0, ...vals);
       if (hi - lo < 1) { hi = Math.max(hi, 1); lo = Math.min(lo, -1); }
       step = niceStep((hi - lo) / 4);
       lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
     } else {
-      lo = 0; step = niceStep(Math.max(...all) / 4); hi = Math.ceil(Math.max(...all) / step) * step || 1;
+      lo = 0; step = niceStep(Math.max(...vals) / 4); hi = Math.ceil(Math.max(...vals) / step) * step || 1;
     }
+    const axisLabel = v => mode === "pct" ? fmtPctStep(v, step) : (zoom ? fmtScaled(v, step) : fmtShort(v));
+    const pointLabel = v => mode === "pct" ? fmtPctStep(v, step / 10) : fmtScaled(v, step / 10);
     const x = i => m.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
     const y = v => m.t + ih - ((v - lo) / (hi - lo)) * ih;
 
-    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(plabel)} by week">`;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(zoom ? who + " " + plabel : plabel)} by week">`;
     for (let k = 0; lo + k * step <= hi + step / 2; k++) {
       const v = lo + k * step, zero = mode === "pct" && Math.abs(v) < 1e-9;
       svg += `<line class="gridline" x1="${m.l}" x2="${m.l + iw}" y1="${y(v)}" y2="${y(v)}"${zero ? ' style="stroke:var(--line-strong)"' : ""}/>`;
-      svg += `<text class="axis-label" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${fmtV(v)}</text>`;
+      svg += `<text class="axis-label" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${axisLabel(v)}</text>`;
     }
     const tickEvery = Math.max(1, Math.ceil(n / 7));
     SNAPS.forEach((s, i) => {
@@ -567,20 +609,34 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
         svg += `<text class="axis-label" x="${x(i)}" y="${H - 8}" text-anchor="middle">${fmtDateShort(s.date)}</text>`;
     });
     svg += `<line class="xhair" id="xhair" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" visibility="hidden"/>`;
-    const ordered = [...series].sort((a, b) => (a.c.id === focus) - (b.c.id === focus)); // focus drawn last, on top
-    for (const s of ordered) {
-      const on = s.c.id === focus;
-      if (s.pts.length > 1) {
-        const d = s.pts.map((p, k) => `${k ? "L" : "M"}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
-        svg += `<path class="${on ? "line-hi" : "line-bg"}" d="${d}" fill="none" stroke-width="${on ? 2.5 : 1.5}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const path = s => s.pts.map((p, k) => `${k ? "L" : "M"}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+    if (zoom) {
+      if (zoom.pts.length > 1) svg += `<path class="line-hi" d="${path(zoom)}" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+      zoom.pts.forEach((p, k) => {
+        const last = k === zoom.pts.length - 1;
+        svg += `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="${last ? 5 : 3.5}" fill="var(--mark)" stroke="var(--paper-card)" stroke-width="2"/>`;
+        if (narrow && k !== 0 && !last) return;   // phones: label first and last points only (tap for the rest)
+        const anchor = k === 0 && zoom.pts.length > 1 ? "start" : "middle";   // keep the first label clear of the axis
+        svg += `<text class="point-label" x="${x(p.i) + (anchor === "start" ? -4 : 0)}" y="${y(p.v) - 10}" text-anchor="${anchor}">${pointLabel(p.v)}</text>`;
+      });
+      const e = zoom.pts[zoom.pts.length - 1], first = zoom.pts[0];
+      if (zoom.pts.length > 1) {
+        const d = mode === "pct" ? e.v - first.v : e.v - first.v;
+        const txt = mode === "pct" ? fmtPctStep(e.v, step / 10) : (d >= 0 ? "+" : "−") + fmtShort(Math.abs(d));
+        svg += `<text class="end-label" x="${x(e.i) + 12}" y="${y(e.v) + 4}">${esc(who.split(" ").slice(-1)[0])} ${txt}</text>`;
+        svg += `<text class="axis-label" x="${x(e.i) + 12}" y="${y(e.v) + 18}">since ${fmtDateShort(first.date)}</text>`;
       }
-      const e = s.pts[s.pts.length - 1];
-      svg += `<circle cx="${x(e.i)}" cy="${y(e.v)}" r="${on ? 5 : 3}" fill="${on ? "var(--mark)" : "var(--line-strong)"}" stroke="var(--paper-card)" stroke-width="${on ? 2 : 1}"/>`;
-    }
-    const f = series.find(s => s.c.id === focus);
-    if (f) {
-      const e = f.pts[f.pts.length - 1];
-      svg += `<text class="end-label" x="${x(e.i) + 10}" y="${y(e.v) + 4}">${esc(f.c.name.split(" ").slice(-1)[0])} ${fmtV(e.v)}</text>`;
+    } else {
+      for (const s of series) {
+        if (s.pts.length > 1) svg += `<path class="line-all" d="${path(s)}" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+        const e = s.pts[s.pts.length - 1];
+        svg += `<circle cx="${x(e.i)}" cy="${y(e.v)}" r="3" fill="var(--mark)" fill-opacity="0.55" stroke="var(--paper-card)" stroke-width="1"/>`;
+      }
+      // Label the top three lines at their ends (nudged apart so they don't overlap).
+      const ends = [...series].sort((a, b) => b.pts[b.pts.length - 1].v - a.pts[a.pts.length - 1].v).slice(0, 3)
+        .map(s => { const e = s.pts[s.pts.length - 1]; return { s, e, ty: y(e.v) }; }).sort((a, b) => a.ty - b.ty);
+      for (let k = 1; k < ends.length; k++) if (ends[k].ty - ends[k - 1].ty < 14) ends[k].ty = ends[k - 1].ty + 14;
+      for (const o of ends) svg += `<text class="end-label" x="${x(o.e.i) + 10}" y="${o.ty + 4}">${esc(o.s.c.name.split(" ").slice(-1)[0])} ${mode === "pct" ? fmtPctStep(o.e.v, step / 10) : fmtShort(o.e.v)}</text>`;
     }
     svg += `<g id="hoverdots"></g><rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="hit"/></svg>`;
     host.innerHTML = svg + `<div class="tip" id="tip" hidden></div>`;
@@ -594,13 +650,14 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
       const sx = (evt.clientX - r.left) * (W / r.width);
       const i = n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round(((sx - m.l) / iw) * (n - 1))));
       xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
-      const rows = series.map(s => ({ s, p: s.pts.find(p => p.i === i) })).filter(o => o.p).sort((a, b) => b.p.v - a.p.v);
-      const fr = rows.find(o => o.s.c.id === focus);
-      dots.innerHTML = fr ? `<circle cx="${x(i)}" cy="${y(fr.p.v)}" r="5" fill="var(--mark)" stroke="var(--paper-card)" stroke-width="2"/>` : "";
+      const rows = series.map(s => ({ s, p: s.pts.find(p => p.i === i), q: s.pts.find(p => p.i === i - 1) })).filter(o => o.p).sort((a, b) => b.p.v - a.p.v);
+      dots.innerHTML = rows.filter(o => zoom).map(o => `<circle cx="${x(i)}" cy="${y(o.p.v)}" r="6" fill="var(--mark)" stroke="var(--paper-card)" stroke-width="2"/>`).join("");
       tip.innerHTML = `<div class="t">${fmtDate(SNAPS[i].date)}</div>` + rows.map(o => {
-        const on = o.s.c.id === focus;
-        const right = mode === "pct" ? `${fmtV(o.p.v)} <span class="flat" style="font-weight:500">${fmtShort(o.p.raw)}</span>` : fmtFull(o.p.v);
-        return `<div class="r"${on ? ' style="color:var(--accent-dark)"' : ""}><span>${on ? "<b>" + esc(o.s.c.name) + "</b>" : esc(o.s.c.name)}</span><b>${right}</b></div>`;
+        const wk = o.q ? o.p.raw - o.q.raw : null;
+        const right = mode === "pct"
+          ? `${fmtPctStep(o.p.v, 0.01)} <span class="flat" style="font-weight:500">${fmtShort(o.p.raw)}</span>`
+          : `${fmtFull(o.p.v)}${wk != null ? ` <span class="${dcls(wk)}" style="font-weight:500">${fmtDelta(wk, true)}</span>` : ""}`;
+        return `<div class="r"><span>${esc(o.s.c.name)}</span><b>${right}</b></div>`;
       }).join("");
       tip.hidden = false;
       const hostR = host.getBoundingClientRect();
