@@ -235,6 +235,9 @@ main[data-party="D"] .avatar { box-shadow: 0 0 0 2px var(--paper-card), 0 0 0 3p
 .tip .r b { font-variant-numeric: tabular-nums; }
 
 /* ---------- Table ---------- */
+.views-block { margin-top: 44px; }
+.block-head { font-family: var(--serif); font-weight: 700; font-size: clamp(1.35rem, 3vw, 1.7rem); margin: 0 0 6px; line-height: 1.15; }
+.views-block .controls { border-top: 0; padding-top: 4px; }
 .section-head { font-family: var(--serif); font-size: 1.45rem; margin: 40px 0 6px; }
 .section-sub { color: var(--ink-soft); font-size: 0.9rem; margin: 0 0 14px; max-width: 72ch; }
 .table-wrap {
@@ -346,6 +349,32 @@ td.total .cnt { font-family: var(--serif); font-size: 1rem; }
     </section>
   </div>
 
+  <section class="views-block" id="views-block" aria-labelledby="views-h" hidden>
+    <h2 class="block-head" id="views-h">Weekly Post Views</h2>
+    <p class="section-sub" id="views-dek"></p>
+    <div class="controls">
+      <div class="tabs" id="v-tabs" role="group" aria-label="Platform for views"></div>
+      <span class="meta" id="v-tabmeta"></span>
+    </div>
+    <div class="stack">
+      <section class="panel" aria-labelledby="v-rank-h">
+        <h2 id="v-rank-h">Weekly Views Ranking</h2>
+        <p class="sub" id="v-rank-sub"></p>
+        <div class="bars" id="v-bars"></div>
+        <div class="mix-legend" id="v-mix-legend" hidden></div>
+      </section>
+      <section class="panel" aria-labelledby="v-trend-h">
+        <h2 id="v-trend-h">Views week by week</h2>
+        <p class="sub" id="v-trend-sub"></p>
+        <div class="trend-controls">
+          <div class="chips" id="v-chips" role="group" aria-label="Highlight a person"></div>
+        </div>
+        <div class="chart" id="v-trend"></div>
+        <p class="chart-note" id="v-trend-note" hidden></p>
+      </section>
+    </div>
+  </section>
+
   <section class="methodology">
     <h2>How this is counted</h2>
     <ul>
@@ -354,7 +383,8 @@ td.total .cnt { font-family: var(--serif); font-size: 1rem; }
       <li><strong>“No account”</strong> means we found no active personal account on that platform. It counts as zero in the combined total.</li>
       <li><strong>Combined audience obviously double-counts some people.</strong> Many people may follow a politician on multiple platforms.</li>
       <li><strong>Snapshots are weekly.</strong> Counts are collected once a week: X and TikTok from public profile data (exact counts), YouTube from the channel page (rounded by YouTube), Bluesky and Threads from their public profiles (exact counts), and Facebook and Instagram from the Social Blade and Instastatistics trackers. The source for every figure is kept in the data file.</li>
-      <li><strong>In an age of algorithmic feeds, do followers matter?</strong> Followers are just one of many metrics that we track to understand an account’s online influence. Following an account or subscribing to a YouTube channel is an important engagement signal that a user makes. We also track post views, post volume, and engagement in a number of ways. Future updates to this dashboard will include those metrics too.</li>
+      <li><strong>In an age of algorithmic feeds, do followers matter?</strong> Followers are just one of many metrics that we track to understand an account’s online influence. Following an account or subscribing to a YouTube channel is an important engagement signal that a user makes. That is why this dashboard also tracks weekly post views, below the follower charts.</li>
+      <li><strong>Weekly post views.</strong> A week runs Monday to Sunday (UTC). On X it is the total of the view counts X shows on every post the account itself published that week (reposts of other accounts are left out), read the following Monday; posts keep collecting views after that, so a week’s figure is a snapshot, not a final tally. On YouTube it is how many views the whole channel gained that week, from Social Blade’s daily channel totals, so it includes views on older videos. TikTok, Instagram, Facebook, Threads and Bluesky are not included because they don’t publish view counts that can be collected reliably each week.</li>
     </ul>
     <p class="footnote" id="footnote"></p>
   </section>
@@ -381,12 +411,9 @@ const DATA = /*__DATA__*/null;
   const partyFromHash = () => (QS_PARTY || PARTIES.find(p => "#" + p.hash === location.hash) || PARTIES[0]).id;
   let party = partyFromHash();
   let CANDS = ALL.filter(c => (c.party || "D") === party);
-  let PLATFORMS = platformsFor(party);
   const SNAPS = DATA.snapshots;                   // [{date, counts:{cid:{pid:{followers,approximate}}}}] oldest→newest
   const latest = SNAPS[SNAPS.length - 1];
-  const prev = SNAPS.length > 1 ? SNAPS[SNAPS.length - 2] : null;
   const byId = Object.fromEntries(ALL.map(c => [c.id, c]));
-  let platform = "all";
 
   // ---------- helpers ----------
   const fmtFull = n => n == null ? "—" : n.toLocaleString("en-US");
@@ -407,136 +434,300 @@ const DATA = /*__DATA__*/null;
   const fmtDateShort = s => new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
-  function cell(snap, cid, pid) {
-    const c = snap && snap.counts[cid] && snap.counts[cid][pid];
-    return c || null;
+  // ---------- weeks (views) ----------
+  // A views week runs Monday to Sunday and is stored under its Monday.
+  const addDays = (s, k) => new Date(Date.parse(s + "T12:00:00Z") + k * 864e5).toISOString().slice(0, 10);
+  function weekRange(s, withYear) {
+    const e = addDays(s, 6);
+    const m = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
+    const day = d => Number(d.slice(8, 10));
+    const r = m(s) === m(e) ? `${m(s)} ${day(s)}–${day(e)}` : `${m(s)} ${day(s)}–${m(e)} ${day(e)}`;
+    return withYear ? `${r}, ${e.slice(0, 4)}` : r;
   }
-  // value for a candidate on a platform ("all" = sum of tracked platforms)
-  function val(snap, cid, pid) {
-    if (!snap) return null;
-    if (pid === "all") {
-      let sum = 0, any = false;
-      for (const p of PLATFORMS) { const c = cell(snap, cid, p.id); if (c && c.followers != null) { sum += c.followers; any = true; } }
-      return any ? sum : null;
+
+  // ---------- one dashboard section: platform tabs, ranking bars, week-by-week chart ----------
+  // Used twice: follower counts (a level, one snapshot per week) and weekly post views (a flow, one
+  // total per Monday–Sunday week). Element ids are the follower ids with an optional prefix.
+  function makeSection(o) {
+    const $ = id => document.getElementById(o.prefix + id);
+    const SN = o.snaps, n = SN.length;
+    const latest = SN[n - 1], prev = n > 1 ? SN[n - 2] : null;
+    const F = o.field;
+    let PL = o.platformsFor(party), platform = PL.length === 1 ? PL[0].id : "all", mode = "abs", focus = null;
+    const plabel = () => platform === "all" ? `combined ${o.noun}` : `${PL.find(p => p.id === platform).label} ${o.noun}`;
+    const when = (d, long) => o.flow ? (long ? "week of " + weekRange(d, true) : weekRange(d)) : (long ? fmtDate(d) : fmtDateShort(d));
+
+    function cell(snap, cid, pid) { return (snap && snap.counts[cid] && snap.counts[cid][pid]) || null; }
+    // value for a candidate on a platform ("all" = sum of the section's platforms)
+    function val(snap, cid, pid) {
+      if (!snap) return null;
+      if (pid === "all") {
+        let sum = 0, any = false;
+        for (const p of PL) { const c = cell(snap, cid, p.id); if (c && c[F] != null) { sum += c[F]; any = true; } }
+        return any ? sum : null;
+      }
+      const c = cell(snap, cid, pid);
+      return c ? c[F] : null;
     }
-    const c = cell(snap, cid, pid);
-    return c ? c.followers : null;
-  }
-  function hasAccount(cid, pid) {
-    if (pid === "all") return true;
-    const a = byId[cid].accounts[pid];
-    return a && a.status !== "none";
-  }
-  function delta(cid, pid) {
-    if (!prev) return null;
-    const a = val(latest, cid, pid), b = val(prev, cid, pid);
-    return (a == null || b == null) ? null : a - b;
-  }
+    function hasAccount(cid, pid) {
+      if (pid === "all") return PL.some(p => hasAccount(cid, p.id));
+      const a = byId[cid].accounts[pid];
+      return !!(a && a.handle && a.status !== "none");
+    }
+    function delta(cid, pid) {
+      if (!prev) return null;
+      const a = val(latest, cid, pid), b = val(prev, cid, pid);
+      return (a == null || b == null) ? null : a - b;
+    }
 
-  // ---------- header ----------
-  const asofEl = document.getElementById("asof");  // absent in the embed build (no headline block)
-  if (asofEl) asofEl.innerHTML =
-    `Latest snapshot <b>${fmtDate(latest.date)}</b> · ` + (SNAPS.length === 1 ? "First weekly snapshot" : `${SNAPS.length} weekly snapshots since ${fmtDate(SNAPS[0].date)}`);
+    function renderTabs() {
+      const opts = PL.length === 1 ? PL : [{ id: "all", label: PL.length > 2 ? "All platforms" : "All" }, ...PL];
+      $("tabs").innerHTML = opts.map(p =>
+        `<button class="tab" type="button" data-p="${p.id}" aria-pressed="${p.id === platform}">${esc(p.label)}</button>`).join("");
+      $("tabs").querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+        platform = b.dataset.p; renderTabs(); renderBars(); renderChips(); renderTrend();
+      }));
+      const k = CANDS.filter(c => hasAccount(c.id, platform)).length;
+      $("tabmeta").textContent = platform === "all"
+        ? `${CANDS.length} people · ${PL.length} platform${PL.length === 1 ? "" : "s"}`
+        : `${k} of ${CANDS.length} have an account here`;
+    }
 
-  // ---------- tabs ----------
-  function renderTabs() {
-    const opts = [{ id: "all", label: "All platforms" }, ...PLATFORMS];
-    document.getElementById("tabs").innerHTML = opts.map(o =>
-      `<button class="tab" type="button" data-p="${o.id}" aria-pressed="${o.id === platform}">${esc(o.label)}</button>`).join("");
-    document.querySelectorAll("#tabs .tab").forEach(b => b.addEventListener("click", () => {
-      platform = b.dataset.p; renderTabs(); renderBars(); renderChips(); renderTrend();
+    // On a single-platform tab, each name links to the profile whose count is shown.
+    function nameLink(c) {
+      const acct = platform === "all" ? null : c.accounts[platform];
+      if (!acct || !acct.url || acct.status === "none") return esc(c.name);
+      const label = `${c.name} on ${PL.find(p => p.id === platform).label} (${acct.handle})`;
+      return `<a class="profile-link" href="${esc(acct.url)}" target="_blank" rel="noopener" aria-label="${esc(label)}">${esc(c.name)}<span class="ext" aria-hidden="true">↗</span></a>`;
+    }
+    function renderBars() {
+      $("rank-sub").textContent = `${PARTIES.find(p => p.id === party).label}, by ${plabel()}, ${when(latest.date, true)}` +
+        (prev ? (o.flow ? ". Change is against the week before." : ". Change is since last week.") : ".");
+      const rows = CANDS.map(c => ({ c, v: val(latest, c.id, platform), d: delta(c.id, platform), has: hasAccount(c.id, platform) }))
+        .sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || (b.has - a.has));
+      const max = Math.max(1, ...rows.map(r => r.v || 0));
+      // platform mix inside the combined bar: one hue per person, platform shown by opacity steps
+      const mixOpacity = PL.length === 2 ? [1, 0.45] : [1, 0.8, 0.64, 0.5, 0.38, 0.27, 0.17];
+      $("bars").innerHTML = rows.map((r, k) => {
+        let barHtml;
+        if (!r.has) barHtml = `<span class="bar-none">No account</span>`;
+        else if (r.v == null) barHtml = `<span class="bar-none">No data yet</span>`;
+        else {
+          const w = (r.v / max) * 100;
+          let segs;
+          if (platform === "all") {
+            segs = PL.map((p, i) => {
+              const v = val(latest, r.c.id, p.id) || 0;
+              if (!v) return "";
+              return `<span class="bar-seg" title="${esc(p.label)}: ${fmtFull(v)}" style="width:${(v / r.v) * 100}%;background:var(--mark);opacity:${mixOpacity[i] ?? 0.3}"></span>`;
+            }).join("");
+          } else segs = `<span class="bar-seg" style="width:100%;background:var(--mark)"></span>`;
+          const posts = o.flow && platform !== "all" ? (cell(latest, r.c.id, platform) || {}).posts : null;
+          barHtml = `<span class="bar" style="width:calc(${w}% - ${w > 70 ? 80 : 0}px)" title="${fmtFull(r.v)}${posts != null ? ` from ${posts} post${posts === 1 ? "" : "s"}` : ""}">${segs}</span>
+            <span class="bar-val">${fmtShort(r.v)}${r.d != null ? `<span class="d ${dcls(r.d)}">${fmtDelta(r.d, true)}</span>` : ""}</span>`;
+        }
+        return `<div class="bar-row"><div class="bar-name"><span class="bar-rank">${r.v != null ? k + 1 : ""}</span>${avatar(r.c)}<span class="who">${nameLink(r.c)}<small>${esc(r.c.role)}</small></span></div><div class="bar-track">${barHtml}</div></div>`;
+      }).join("");
+      const ml = $("mix-legend");
+      if (platform === "all" && PL.length > 1) {
+        ml.hidden = false;
+        ml.innerHTML = "Bar shading, darkest to lightest: " + PL.map((p, i) =>
+          `<span class="lg"><span class="mix-chip" style="opacity:${mixOpacity[i]}"></span>${esc(p.label)}</span>`).join("");
+      } else ml.hidden = true;
+    }
+
+    // ---------- trend chart ----------
+    // "All" shows every person on one zero-based scale. Picking a name zooms in: only that person's line,
+    // on a scale fitted to their own range, so a small weekly change is visible. Click "All" (or the
+    // selected name again) to go back. "Growth %" (followers only) indexes each line to its first week.
+    if ($("mode")) $("mode").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      mode = b.dataset.m;
+      $("mode").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      renderTrend();
     }));
-    const n = CANDS.filter(c => hasAccount(c.id, platform)).length;
-    document.getElementById("tabmeta").textContent = platform === "all"
-      ? `${CANDS.length} people · ${PLATFORMS.length} platforms`
-      : `${n} of ${CANDS.length} have an account here`;
+    function seriesFor() {
+      return CANDS.filter(c => hasAccount(c.id, platform)).map(c => {
+        const raw = SN.map((s, i) => ({ i, date: s.date, v: val(s, c.id, platform) })).filter(p => p.v != null);
+        const base = raw.length ? raw[0].v : null;
+        const pts = raw.map(p => ({ i: p.i, date: p.date, raw: p.v, v: mode === "pct" ? (base ? (p.v - base) / base * 100 : 0) : p.v }));
+        return { c, pts };
+      }).filter(s => s.pts.length);
+    }
+    let resizeTimer = null, lastW = 0;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { const w = $("trend").clientWidth; if (Math.abs(w - lastW) > 20) { lastW = w; renderTrend(); } }, 150);
+    });
+    function renderChips() {
+      const ranked = CANDS.filter(c => hasAccount(c.id, platform) && val(latest, c.id, platform) != null)
+        .sort((a, b) => (val(latest, b.id, platform) || 0) - (val(latest, a.id, platform) || 0));
+      if (focus && !ranked.some(c => c.id === focus)) focus = null;
+      $("chips").innerHTML =
+        `<button class="chip chip-all" type="button" data-c="" aria-pressed="${!focus}">All</button>` +
+        ranked.map(c => `<button class="chip" type="button" data-c="${c.id}" aria-pressed="${c.id === focus}">${esc(c.name)}</button>`).join("");
+      $("chips").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
+        const id = b.dataset.c || null;
+        focus = (id && id === focus) ? null : id;   // clicking the zoomed name again goes back to All
+        $("chips").querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String((x.dataset.c || null) === focus)));
+        renderTrend();
+      }));
+    }
+    function renderTrend() {
+      const host = $("trend");
+      const note = $("trend-note");
+      const pl = plabel();
+      const allSeries = seriesFor();
+      const zoom = focus ? allSeries.find(s => s.c.id === focus) : null;
+      const series = zoom ? [zoom] : allSeries;
+      const who = zoom ? zoom.c.name : "";
+      const cap = t => t[0].toUpperCase() + t.slice(1);
+      $("trend-sub").textContent = o.flow
+        ? (zoom ? `${who}: ${pl} per week, on their own scale. Pick All to compare everyone.`
+                : `${cap(pl)} per week; each point is a Monday–Sunday week, dated by its Monday. Pick a name to zoom in.`)
+        : zoom
+          ? (mode === "pct"
+              ? `${who}: change in ${pl} since their first tracked week, on their own scale. Pick All to compare everyone.`
+              : `${who}: ${pl}, on their own scale. Pick All to compare everyone.`)
+          : (mode === "pct"
+              ? `Change in ${pl} since each person’s first tracked week. Pick a name to zoom in on their growth.`
+              : `${cap(pl)}, one point per weekly snapshot. Pick a name to zoom in on their growth.`);
+
+      // Draw at the real width on small screens so labels stay readable instead of shrinking.
+      const W = Math.round(Math.min(760, Math.max(320, host.clientWidth || 760)));
+      const narrow = W < 520;
+      const H = narrow ? 280 : 320, m = { t: zoom ? 26 : 14, r: narrow ? 96 : 150, b: 28, l: narrow ? 50 : 64 };
+      const iw = W - m.l - m.r, ih = H - m.t - m.b;
+      const vals = series.flatMap(s => s.pts.map(p => p.v));
+      if (!vals.length) { host.innerHTML = ""; note.hidden = false; note.textContent = "No accounts on this platform yet."; return; }
+      let lo, hi, step, dataSpan = 0;
+      if (zoom) {
+        // One person, on their own scale, with the axis starting at zero (counts) or 0% (growth).
+        const mn = Math.min(...vals), mx = Math.max(...vals);
+        dataSpan = mx - mn;
+        if (mode === "pct") {
+          const top = Math.max(mx, 0), bottom = Math.min(mn, 0);
+          const span = Math.max(top - bottom, 0.1);
+          step = niceStep(span * 1.15 / 4);
+          lo = bottom < 0 ? Math.floor((bottom - span * 0.1) / step) * step : 0;
+          hi = Math.ceil((top + span * 0.15) / step) * step || step;
+        } else {
+          lo = 0;
+          step = niceStep(mx * 1.1 / 4);
+          hi = Math.ceil(mx * 1.1 / step) * step || 1;
+        }
+      } else if (mode === "pct") {
+        lo = Math.min(0, ...vals); hi = Math.max(0, ...vals);
+        if (hi - lo < 1) { hi = Math.max(hi, 1); lo = Math.min(lo, -1); }
+        step = niceStep((hi - lo) / 4);
+        lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+      } else {
+        lo = 0; step = niceStep(Math.max(...vals) / 4); hi = Math.ceil(Math.max(...vals) / step) * step || 1;
+      }
+      const axisLabel = v => mode === "pct" ? fmtPctStep(v, step) : (zoom ? fmtScaled(v, step) : fmtShort(v));
+      const labelStep = zoom ? Math.max(mode === "pct" ? 0.01 : 1, (o.flow ? Math.max(...vals) : dataSpan) / 50) : step / 10;   // enough decimals that adjacent weeks differ
+      const pointLabel = v => mode === "pct" ? fmtPctStep(v, labelStep) : fmtScaled(v, labelStep);
+      const x = i => m.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+      const y = v => m.t + ih - ((v - lo) / (hi - lo)) * ih;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(zoom ? who + " " + pl : pl)} by week">`;
+      for (let k = 0; lo + k * step <= hi + step / 2; k++) {
+        const v = lo + k * step, zero = mode === "pct" && Math.abs(v) < 1e-9;
+        svg += `<line class="gridline" x1="${m.l}" x2="${m.l + iw}" y1="${y(v)}" y2="${y(v)}"${zero ? ' style="stroke:var(--line-strong)"' : ""}/>`;
+        svg += `<text class="axis-label" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${axisLabel(v)}</text>`;
+      }
+      const tickEvery = Math.max(1, Math.ceil(n / 7));
+      SN.forEach((s, i) => {
+        if (i % tickEvery === 0 || i === n - 1)
+          svg += `<text class="axis-label" x="${x(i)}" y="${H - 8}" text-anchor="middle">${fmtDateShort(s.date)}</text>`;
+      });
+      svg += `<line class="xhair" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" visibility="hidden"/>`;
+      const path = s => s.pts.map((p, k) => `${k ? "L" : "M"}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+      const last = nm => nm.split(" ").slice(-1)[0];
+      if (zoom) {
+        if (zoom.pts.length > 1) svg += `<path class="line-hi" d="${path(zoom)}" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+        zoom.pts.forEach((p, k) => {
+          const isLast = k === zoom.pts.length - 1;
+          svg += `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="${isLast ? 5 : 3.5}" fill="var(--mark)" stroke="var(--paper-card)" stroke-width="2"/>`;
+          if (narrow && k !== 0 && !isLast) return;   // phones: label first and last points only (tap for the rest)
+          const anchor = k === 0 && zoom.pts.length > 1 ? "start" : "middle";   // keep the first label clear of the axis
+          svg += `<text class="point-label" x="${x(p.i) + (anchor === "start" ? -4 : 0)}" y="${y(p.v) - 10}" text-anchor="${anchor}">${pointLabel(p.v)}</text>`;
+        });
+        const e = zoom.pts[zoom.pts.length - 1], first = zoom.pts[0];
+        if (o.flow) {
+          svg += `<text class="end-label" x="${x(e.i) + 12}" y="${y(e.v) + 4}">${esc(last(who))} ${fmtShort(e.v)}</text>`;
+          svg += `<text class="axis-label" x="${x(e.i) + 12}" y="${y(e.v) + 18}">${esc(weekRange(e.date))}</text>`;
+        } else if (zoom.pts.length > 1) {
+          const d = e.v - first.v;
+          const txt = mode === "pct" ? fmtPctStep(e.v, labelStep) : (d >= 0 ? "+" : "−") + fmtShort(Math.abs(d));
+          svg += `<text class="end-label" x="${x(e.i) + 12}" y="${y(e.v) + 4}">${esc(last(who))} ${txt}</text>`;
+          svg += `<text class="axis-label" x="${x(e.i) + 12}" y="${y(e.v) + 18}">since ${fmtDateShort(first.date)}</text>`;
+        }
+      } else {
+        for (const s of series) {
+          if (s.pts.length > 1) svg += `<path class="line-all" d="${path(s)}" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+          const e = s.pts[s.pts.length - 1];
+          svg += `<circle cx="${x(e.i)}" cy="${y(e.v)}" r="3" fill="var(--mark)" fill-opacity="0.55" stroke="var(--paper-card)" stroke-width="1"/>`;
+        }
+        // Label the top three lines at their ends (nudged apart so they don't overlap).
+        const ends = [...series].sort((a, b) => b.pts[b.pts.length - 1].v - a.pts[a.pts.length - 1].v).slice(0, 3)
+          .map(s => { const e = s.pts[s.pts.length - 1]; return { s, e, ty: y(e.v) }; }).sort((a, b) => a.ty - b.ty);
+        for (let k = 1; k < ends.length; k++) if (ends[k].ty - ends[k - 1].ty < 14) ends[k].ty = ends[k - 1].ty + 14;
+        for (const t of ends) svg += `<text class="end-label" x="${x(t.e.i) + 10}" y="${t.ty + 4}">${esc(last(t.s.c.name))} ${mode === "pct" ? fmtPctStep(t.e.v, step / 10) : fmtShort(t.e.v)}</text>`;
+      }
+      svg += `<g class="hoverdots"></g><rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" class="hit"/></svg>`;
+      host.innerHTML = svg + `<div class="tip" hidden></div>`;
+
+      note.hidden = n > 1;
+      note.textContent = o.flow ? "One week so far. Lines appear once next week’s views are added."
+                                : "One snapshot so far. Lines appear once next week’s counts are added.";
+
+      const svgEl = host.querySelector("svg"), tip = host.querySelector(".tip"), xh = host.querySelector(".xhair"), dots = host.querySelector(".hoverdots");
+      function show(evt) {
+        const r = svgEl.getBoundingClientRect();
+        const sx = (evt.clientX - r.left) * (W / r.width);
+        const i = n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round(((sx - m.l) / iw) * (n - 1))));
+        xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+        const rows = series.map(s => ({ s, p: s.pts.find(p => p.i === i), q: s.pts.find(p => p.i === i - 1) })).filter(t => t.p).sort((a, b) => b.p.v - a.p.v);
+        dots.innerHTML = rows.filter(() => zoom).map(t => `<circle cx="${x(i)}" cy="${y(t.p.v)}" r="6" fill="var(--mark)" stroke="var(--paper-card)" stroke-width="2"/>`).join("");
+        tip.innerHTML = `<div class="t">${o.flow ? "Week of " + weekRange(SN[i].date, true) : fmtDate(SN[i].date)}</div>` + rows.map(t => {
+          const wk = t.q ? t.p.raw - t.q.raw : null;
+          const right = mode === "pct"
+            ? `${fmtPctStep(t.p.v, 0.01)} <span class="flat" style="font-weight:500">${fmtShort(t.p.raw)}</span>`
+            : `${fmtFull(t.p.v)}${wk != null ? ` <span class="${dcls(wk)}" style="font-weight:500">${fmtDelta(wk, true)}</span>` : ""}`;
+          return `<div class="r"><span>${esc(t.s.c.name)}</span><b>${right}</b></div>`;
+        }).join("");
+        tip.hidden = false;
+        const hostR = host.getBoundingClientRect();
+        const px = (x(i) / W) * r.width + (r.left - hostR.left);
+        const tw = tip.offsetWidth;
+        tip.style.left = Math.max(0, Math.min(hostR.width - tw, px + 12 > hostR.width - tw ? px - tw - 12 : px + 12)) + "px";
+        tip.style.top = "6px";
+      }
+      function hide() { tip.hidden = true; xh.setAttribute("visibility", "hidden"); dots.innerHTML = ""; }
+      const hit = host.querySelector(".hit");
+      hit.addEventListener("pointermove", show);
+      hit.addEventListener("pointerdown", show);
+      hit.addEventListener("pointerleave", hide);
+    }
+
+    return {
+      latest,
+      render() { renderTabs(); renderBars(); renderChips(); renderTrend(); },
+      setParty() {
+        PL = o.platformsFor(party);
+        if (PL.length === 1) platform = PL[0].id;
+        else if (platform !== "all" && !PL.some(p => p.id === platform)) platform = "all";
+        focus = null;
+      },
+    };
   }
 
-  // ---------- ranking bars ----------
+  // ---------- shared helpers ----------
   // Round profile picture (the person's X avatar, embedded at build time); initials if missing.
   function avatar(c) {
     if (c.avatar) return `<img class="avatar" src="${c.avatar}" alt="" width="36" height="36" loading="lazy">`;
     const ini = c.name.split(" ").filter(Boolean).map(w => w[0]).filter(ch => /[A-Z]/.test(ch)).slice(0, 2).join("");
     return `<span class="avatar avatar-ini" aria-hidden="true">${esc(ini)}</span>`;
-  }
-  // On a single-platform tab, each name links to the profile whose count is shown.
-  function nameLink(c) {
-    const acct = platform === "all" ? null : c.accounts[platform];
-    if (!acct || !acct.url || acct.status === "none") return esc(c.name);
-    const label = `${c.name} on ${PLATFORMS.find(p => p.id === platform).label} (${acct.handle})`;
-    return `<a class="profile-link" href="${esc(acct.url)}" target="_blank" rel="noopener" aria-label="${esc(label)}">${esc(c.name)}<span class="ext" aria-hidden="true">↗</span></a>`;
-  }
-  function renderBars() {
-    const label = platform === "all" ? "combined followers" : `${PLATFORMS.find(p => p.id === platform).label} followers`;
-    document.getElementById("rank-sub").textContent = `${PARTIES.find(p => p.id === party).label}, by ${label}, ${fmtDate(latest.date)}` + (prev ? ". Change is since last week." : ".");
-    const rows = CANDS.map(c => ({ c, v: val(latest, c.id, platform), d: delta(c.id, platform), has: hasAccount(c.id, platform) }))
-      .sort((a, b) => (b.v || 0) - (a.v || 0));
-    const max = Math.max(1, ...rows.map(r => r.v || 0));
-    // platform mix inside the combined bar: one hue per person, platform shown by opacity steps
-    const mixOpacity = [1, 0.8, 0.64, 0.5, 0.38, 0.27, 0.17];
-    document.getElementById("bars").innerHTML = rows.map((r, k) => {
-      let barHtml;
-      if (!r.has) barHtml = `<span class="bar-none">No account</span>`;
-      else if (r.v == null) barHtml = `<span class="bar-none">No data yet</span>`;
-      else {
-        const w = (r.v / max) * 100;
-        let segs;
-        if (platform === "all") {
-          segs = PLATFORMS.map((p, i) => {
-            const v = val(latest, r.c.id, p.id) || 0;
-            if (!v) return "";
-            return `<span class="bar-seg" title="${esc(p.label)}: ${fmtFull(v)}" style="width:${(v / r.v) * 100}%;background:var(--mark);opacity:${mixOpacity[i] ?? 0.3}"></span>`;
-          }).join("");
-        } else segs = `<span class="bar-seg" style="width:100%;background:var(--mark)"></span>`;
-        barHtml = `<span class="bar" style="width:calc(${w}% - ${w > 70 ? 80 : 0}px)" title="${fmtFull(r.v)}">${segs}</span>
-          <span class="bar-val">${fmtShort(r.v)}${r.d != null ? `<span class="d ${dcls(r.d)}">${fmtDelta(r.d, true)}</span>` : ""}</span>`;
-      }
-      return `<div class="bar-row"><div class="bar-name"><span class="bar-rank">${r.v != null ? k + 1 : ""}</span>${avatar(r.c)}<span class="who">${nameLink(r.c)}<small>${esc(r.c.role)}</small></span></div><div class="bar-track">${barHtml}</div></div>`;
-    }).join("");
-    const ml = document.getElementById("mix-legend");
-    if (platform === "all") {
-      ml.hidden = false;
-      ml.innerHTML = "Bar shading, darkest to lightest: " + PLATFORMS.map((p, i) =>
-        `<span class="lg"><span class="mix-chip" style="opacity:${mixOpacity[i]}"></span>${esc(p.label)}</span>`).join("");
-    } else ml.hidden = true;
-  }
-
-  // ---------- trend chart ----------
-  // "All" shows every person on one zero-based scale. Picking a name zooms in: only that person's line,
-  // on a scale fitted to their own range, so a small weekly change is visible. Click "All" (or the
-  // selected name again) to go back. "Growth %" indexes each line to its first tracked week.
-  let mode = "abs", focus = null;
-  document.querySelectorAll("#mode button").forEach(b => b.addEventListener("click", () => {
-    mode = b.dataset.m;
-    document.querySelectorAll("#mode button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-    renderTrend();
-  }));
-  function seriesFor() {
-    return CANDS.filter(c => hasAccount(c.id, platform)).map(c => {
-      const raw = SNAPS.map((s, i) => ({ i, date: s.date, v: val(s, c.id, platform) })).filter(p => p.v != null);
-      const base = raw.length ? raw[0].v : null;
-      const pts = raw.map(p => ({ i: p.i, date: p.date, raw: p.v, v: mode === "pct" ? (base ? (p.v - base) / base * 100 : 0) : p.v }));
-      return { c, pts };
-    }).filter(s => s.pts.length);
-  }
-  let resizeTimer = null, lastW = 0;
-  window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { const w = document.getElementById("trend").clientWidth; if (Math.abs(w - lastW) > 20) { lastW = w; renderTrend(); } }, 150);
-  });
-  function renderChips() {
-    const ranked = CANDS.filter(c => hasAccount(c.id, platform) && val(latest, c.id, platform) != null)
-      .sort((a, b) => (val(latest, b.id, platform) || 0) - (val(latest, a.id, platform) || 0));
-    if (focus && !ranked.some(c => c.id === focus)) focus = null;
-    document.getElementById("chips").innerHTML =
-      `<button class="chip chip-all" type="button" data-c="" aria-pressed="${!focus}">All</button>` +
-      ranked.map(c => `<button class="chip" type="button" data-c="${c.id}" aria-pressed="${c.id === focus}">${esc(c.name)}</button>`).join("");
-    document.querySelectorAll("#chips .chip").forEach(b => b.addEventListener("click", () => {
-      const id = b.dataset.c || null;
-      focus = (id && id === focus) ? null : id;   // clicking the zoomed name again goes back to All
-      document.querySelectorAll("#chips .chip").forEach(x => x.setAttribute("aria-pressed", String((x.dataset.c || null) === focus)));
-      renderTrend();
-    }));
   }
   // Number label with as many decimals as the axis step needs (63.20M vs 63.25M, 989.5K).
   function fmtScaled(v, step) {
@@ -550,140 +741,33 @@ const DATA = /*__DATA__*/null;
     const r = v.toFixed(d);
     return Number(r) === 0 ? "0%" : (v > 0 ? "+" : "−") + Math.abs(Number(r)).toFixed(d) + "%";
   }
-  function renderTrend() {
-    const host = document.getElementById("trend");
-    const note = document.getElementById("trend-note");
-    const plabel = platform === "all" ? "combined followers" : `${PLATFORMS.find(p => p.id === platform).label} followers`;
-    const allSeries = seriesFor();
-    const zoom = focus ? allSeries.find(s => s.c.id === focus) : null;
-    const series = zoom ? [zoom] : allSeries;
-    const who = zoom ? zoom.c.name : "";
-    document.getElementById("trend-sub").textContent = zoom
-      ? (mode === "pct"
-          ? `${who}: change in ${plabel} since their first tracked week, on their own scale. Pick All to compare everyone.`
-          : `${who}: ${plabel}, on their own scale. Pick All to compare everyone.`)
-      : (mode === "pct"
-          ? `Change in ${plabel} since each person’s first tracked week. Pick a name to zoom in on their growth.`
-          : `${plabel[0].toUpperCase() + plabel.slice(1)}, one point per weekly snapshot. Pick a name to zoom in on their growth.`);
-    const n = SNAPS.length;
-
-    // Draw at the real width on small screens so labels stay readable instead of shrinking.
-    const W = Math.round(Math.min(760, Math.max(320, host.clientWidth || 760)));
-    const narrow = W < 520;
-    const H = narrow ? 280 : 320, m = { t: zoom ? 26 : 14, r: narrow ? 96 : 150, b: 28, l: narrow ? 50 : 64 };
-    const iw = W - m.l - m.r, ih = H - m.t - m.b;
-    const vals = series.flatMap(s => s.pts.map(p => p.v));
-    if (!vals.length) { host.innerHTML = ""; note.hidden = false; note.textContent = "No accounts on this platform yet."; return; }
-    let lo, hi, step, dataSpan = 0;
-    if (zoom) {
-      // One person, on their own scale, with the axis starting at zero (followers) or 0% (growth).
-      const mn = Math.min(...vals), mx = Math.max(...vals);
-      dataSpan = mx - mn;
-      if (mode === "pct") {
-        const top = Math.max(mx, 0), bottom = Math.min(mn, 0);
-        const span = Math.max(top - bottom, 0.1);
-        step = niceStep(span * 1.15 / 4);
-        lo = bottom < 0 ? Math.floor((bottom - span * 0.1) / step) * step : 0;
-        hi = Math.ceil((top + span * 0.15) / step) * step || step;
-      } else {
-        lo = 0;
-        step = niceStep(mx * 1.1 / 4);
-        hi = Math.ceil(mx * 1.1 / step) * step || 1;
-      }
-    } else if (mode === "pct") {
-      lo = Math.min(0, ...vals); hi = Math.max(0, ...vals);
-      if (hi - lo < 1) { hi = Math.max(hi, 1); lo = Math.min(lo, -1); }
-      step = niceStep((hi - lo) / 4);
-      lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
-    } else {
-      lo = 0; step = niceStep(Math.max(...vals) / 4); hi = Math.ceil(Math.max(...vals) / step) * step || 1;
-    }
-    const axisLabel = v => mode === "pct" ? fmtPctStep(v, step) : (zoom ? fmtScaled(v, step) : fmtShort(v));
-    const labelStep = zoom ? Math.max(mode === "pct" ? 0.01 : 1, dataSpan / 50) : step / 10;   // enough decimals that adjacent weeks differ
-    const pointLabel = v => mode === "pct" ? fmtPctStep(v, labelStep) : fmtScaled(v, labelStep);
-    const x = i => m.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
-    const y = v => m.t + ih - ((v - lo) / (hi - lo)) * ih;
-
-    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(zoom ? who + " " + plabel : plabel)} by week">`;
-    for (let k = 0; lo + k * step <= hi + step / 2; k++) {
-      const v = lo + k * step, zero = mode === "pct" && Math.abs(v) < 1e-9;
-      svg += `<line class="gridline" x1="${m.l}" x2="${m.l + iw}" y1="${y(v)}" y2="${y(v)}"${zero ? ' style="stroke:var(--line-strong)"' : ""}/>`;
-      svg += `<text class="axis-label" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${axisLabel(v)}</text>`;
-    }
-    const tickEvery = Math.max(1, Math.ceil(n / 7));
-    SNAPS.forEach((s, i) => {
-      if (i % tickEvery === 0 || i === n - 1)
-        svg += `<text class="axis-label" x="${x(i)}" y="${H - 8}" text-anchor="middle">${fmtDateShort(s.date)}</text>`;
-    });
-    svg += `<line class="xhair" id="xhair" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" visibility="hidden"/>`;
-    const path = s => s.pts.map((p, k) => `${k ? "L" : "M"}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
-    if (zoom) {
-      if (zoom.pts.length > 1) svg += `<path class="line-hi" d="${path(zoom)}" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-      zoom.pts.forEach((p, k) => {
-        const last = k === zoom.pts.length - 1;
-        svg += `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="${last ? 5 : 3.5}" fill="var(--mark)" stroke="var(--paper-card)" stroke-width="2"/>`;
-        if (narrow && k !== 0 && !last) return;   // phones: label first and last points only (tap for the rest)
-        const anchor = k === 0 && zoom.pts.length > 1 ? "start" : "middle";   // keep the first label clear of the axis
-        svg += `<text class="point-label" x="${x(p.i) + (anchor === "start" ? -4 : 0)}" y="${y(p.v) - 10}" text-anchor="${anchor}">${pointLabel(p.v)}</text>`;
-      });
-      const e = zoom.pts[zoom.pts.length - 1], first = zoom.pts[0];
-      if (zoom.pts.length > 1) {
-        const d = mode === "pct" ? e.v - first.v : e.v - first.v;
-        const txt = mode === "pct" ? fmtPctStep(e.v, labelStep) : (d >= 0 ? "+" : "−") + fmtShort(Math.abs(d));
-        svg += `<text class="end-label" x="${x(e.i) + 12}" y="${y(e.v) + 4}">${esc(who.split(" ").slice(-1)[0])} ${txt}</text>`;
-        svg += `<text class="axis-label" x="${x(e.i) + 12}" y="${y(e.v) + 18}">since ${fmtDateShort(first.date)}</text>`;
-      }
-    } else {
-      for (const s of series) {
-        if (s.pts.length > 1) svg += `<path class="line-all" d="${path(s)}" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`;
-        const e = s.pts[s.pts.length - 1];
-        svg += `<circle cx="${x(e.i)}" cy="${y(e.v)}" r="3" fill="var(--mark)" fill-opacity="0.55" stroke="var(--paper-card)" stroke-width="1"/>`;
-      }
-      // Label the top three lines at their ends (nudged apart so they don't overlap).
-      const ends = [...series].sort((a, b) => b.pts[b.pts.length - 1].v - a.pts[a.pts.length - 1].v).slice(0, 3)
-        .map(s => { const e = s.pts[s.pts.length - 1]; return { s, e, ty: y(e.v) }; }).sort((a, b) => a.ty - b.ty);
-      for (let k = 1; k < ends.length; k++) if (ends[k].ty - ends[k - 1].ty < 14) ends[k].ty = ends[k - 1].ty + 14;
-      for (const o of ends) svg += `<text class="end-label" x="${x(o.e.i) + 10}" y="${o.ty + 4}">${esc(o.s.c.name.split(" ").slice(-1)[0])} ${mode === "pct" ? fmtPctStep(o.e.v, step / 10) : fmtShort(o.e.v)}</text>`;
-    }
-    svg += `<g id="hoverdots"></g><rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="hit"/></svg>`;
-    host.innerHTML = svg + `<div class="tip" id="tip" hidden></div>`;
-
-    note.hidden = n > 1;
-    note.textContent = "One snapshot so far. Lines appear once next week’s counts are added.";
-
-    const svgEl = host.querySelector("svg"), tip = host.querySelector("#tip"), xh = host.querySelector("#xhair"), dots = host.querySelector("#hoverdots");
-    function show(evt) {
-      const r = svgEl.getBoundingClientRect();
-      const sx = (evt.clientX - r.left) * (W / r.width);
-      const i = n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round(((sx - m.l) / iw) * (n - 1))));
-      xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
-      const rows = series.map(s => ({ s, p: s.pts.find(p => p.i === i), q: s.pts.find(p => p.i === i - 1) })).filter(o => o.p).sort((a, b) => b.p.v - a.p.v);
-      dots.innerHTML = rows.filter(o => zoom).map(o => `<circle cx="${x(i)}" cy="${y(o.p.v)}" r="6" fill="var(--mark)" stroke="var(--paper-card)" stroke-width="2"/>`).join("");
-      tip.innerHTML = `<div class="t">${fmtDate(SNAPS[i].date)}</div>` + rows.map(o => {
-        const wk = o.q ? o.p.raw - o.q.raw : null;
-        const right = mode === "pct"
-          ? `${fmtPctStep(o.p.v, 0.01)} <span class="flat" style="font-weight:500">${fmtShort(o.p.raw)}</span>`
-          : `${fmtFull(o.p.v)}${wk != null ? ` <span class="${dcls(wk)}" style="font-weight:500">${fmtDelta(wk, true)}</span>` : ""}`;
-        return `<div class="r"><span>${esc(o.s.c.name)}</span><b>${right}</b></div>`;
-      }).join("");
-      tip.hidden = false;
-      const hostR = host.getBoundingClientRect();
-      const px = (x(i) / W) * r.width + (r.left - hostR.left);
-      const tw = tip.offsetWidth;
-      tip.style.left = Math.max(0, Math.min(hostR.width - tw, px + 12 > hostR.width - tw ? px - tw - 12 : px + 12)) + "px";
-      tip.style.top = "6px";
-    }
-    function hide() { tip.hidden = true; xh.setAttribute("visibility", "hidden"); dots.innerHTML = ""; }
-    const hit = host.querySelector("#hit");
-    hit.addEventListener("pointermove", show);
-    hit.addEventListener("pointerdown", show);
-    hit.addEventListener("pointerleave", hide);
-  }
   function niceStep(raw) {
     if (raw <= 0) return 1;
     const p = Math.pow(10, Math.floor(Math.log10(raw)));
     const f = raw / p;
     return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+  }
+
+  const FOLLOW = makeSection({ prefix: "", snaps: SNAPS, field: "followers", noun: "followers", platformsFor });
+  const VW = DATA.views || { platforms: [], weeks: [] };
+  const VIEWS = VW.weeks.length && VW.platforms.length
+    ? makeSection({ prefix: "v-", snaps: VW.weeks, field: "views", noun: "views", flow: true,
+                    platformsFor: () => VW.platforms })
+    : null;
+
+  // ---------- header ----------
+  const asofEl = document.getElementById("asof");  // absent in the embed build (no headline block)
+  if (asofEl) asofEl.innerHTML =
+    `Latest snapshot <b>${fmtDate(latest.date)}</b> · ` + (SNAPS.length === 1 ? "First weekly snapshot" : `${SNAPS.length} weekly snapshots since ${fmtDate(SNAPS[0].date)}`) +
+    (VIEWS ? ` · Views through the week of <b>${weekRange(VIEWS.latest.date, true)}</b>` : "");
+  if (VIEWS) {
+    document.getElementById("views-block").hidden = false;
+    const names = VW.platforms.map(p => p.label);
+    document.getElementById("views-dek").textContent =
+      `How many views each person’s posts get in a week on ${names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]}. ` +
+      `Each week runs Monday to Sunday. ` +
+      (VW.platforms.some(p => p.id === "x") ? "X counts views on the posts published that week. " : "") +
+      (VW.platforms.some(p => p.id === "youtube") ? "YouTube counts all views the channel gained that week, including on older videos." : "");
   }
 
   // ---------- party switch ----------
@@ -698,13 +782,12 @@ const DATA = /*__DATA__*/null;
   function setParty(id) {
     party = id;
     CANDS = ALL.filter(c => (c.party || "D") === party);
-    PLATFORMS = platformsFor(party);
-    if (platform !== "all" && !PLATFORMS.some(p => p.id === platform)) platform = "all";
-    focus = null;
+    FOLLOW.setParty();
+    if (VIEWS) VIEWS.setParty();
     renderAll();
   }
   window.addEventListener("hashchange", () => { const id = partyFromHash(); if (id !== party) setParty(id); else renderParty(); });
-  function renderAll() { document.querySelector("main").dataset.party = party; renderParty(); renderTabs(); renderBars(); renderChips(); renderTrend(); }
+  function renderAll() { document.querySelector("main").dataset.party = party; renderParty(); FOLLOW.render(); if (VIEWS) VIEWS.render(); }
   document.getElementById("footnote").textContent =
     `Latest counts collected ${fmtDate(latest.date)}.`;
 

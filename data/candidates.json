@@ -57,7 +57,8 @@
         },
         "youtube": {
           "handle": "@kamalaharris",
-          "url": "https://www.youtube.com/@kamalaharris"
+          "url": "https://www.youtube.com/@kamalaharris",
+          "channel_id": "UC0XBsJpPhOLg0k4x9ZwrWzw"
         },
         "bluesky": {
           "handle": "@kamalaharris.com",
@@ -130,7 +131,8 @@
         },
         "youtube": {
           "handle": "@GavinNewsom",
-          "url": "https://www.youtube.com/@GavinNewsom"
+          "url": "https://www.youtube.com/@GavinNewsom",
+          "channel_id": "UCY-3GVY7vhOuuixr1QBMWEg"
         },
         "bluesky": {
           "handle": "@gavinnewsom.bsky.social",
@@ -166,7 +168,8 @@
         },
         "youtube": {
           "handle": "@SenJonOssoff",
-          "url": "https://www.youtube.com/@SenJonOssoff"
+          "url": "https://www.youtube.com/@SenJonOssoff",
+          "channel_id": "UCVCG2sRHEP6VW2Ao9LEcDPw"
         },
         "bluesky": {
           "handle": "@ossoff.bsky.social",
@@ -202,7 +205,8 @@
         },
         "youtube": {
           "handle": "@reverendraphaelwarnock2754",
-          "url": "https://www.youtube.com/@reverendraphaelwarnock2754"
+          "url": "https://www.youtube.com/@reverendraphaelwarnock2754",
+          "channel_id": "UCEARDmtU8htGQ_hqviHGrVA"
         },
         "bluesky": {
           "status": "none"
@@ -237,7 +241,8 @@
         },
         "youtube": {
           "handle": "@CaptMarkKelly",
-          "url": "https://www.youtube.com/@CaptMarkKelly"
+          "url": "https://www.youtube.com/@CaptMarkKelly",
+          "channel_id": "UCV1CKi8Tg_Y9q0V_FLHvesw"
         },
         "bluesky": {
           "handle": "@captmarkkelly.bsky.social",
@@ -273,7 +278,8 @@
         },
         "youtube": {
           "handle": "@petebuttigieg",
-          "url": "https://www.youtube.com/@petebuttigieg"
+          "url": "https://www.youtube.com/@petebuttigieg",
+          "channel_id": "UCxauM3N4Nb47HG6PuDMh0Ow"
         },
         "bluesky": {
           "handle": "@petebuttigieg.bsky.social",
@@ -309,7 +315,8 @@
         },
         "youtube": {
           "handle": "@JoshShapiroforPennsylvania",
-          "url": "https://www.youtube.com/@JoshShapiroforPennsylvania"
+          "url": "https://www.youtube.com/@JoshShapiroforPennsylvania",
+          "channel_id": "UC_6gZyhRgtaQoBW7_JRcPIA"
         },
         "bluesky": {
           "handle": "@joshshapiropa.bsky.social",
@@ -345,7 +352,8 @@
         },
         "youtube": {
           "handle": "@jbpritzker",
-          "url": "https://www.youtube.com/@jbpritzker"
+          "url": "https://www.youtube.com/@jbpritzker",
+          "channel_id": "UCI8FbW3Sm5y_3eP2g8kyXHg"
         },
         "bluesky": {
           "handle": "@jbpritzker.bsky.social",
@@ -381,7 +389,8 @@
         },
         "youtube": {
           "handle": "@Elissa.Slotkin",
-          "url": "https://www.youtube.com/@Elissa.Slotkin"
+          "url": "https://www.youtube.com/@Elissa.Slotkin",
+          "channel_id": "UCpZaVXq7xHeiFQTPBqFC4gQ"
         },
         "bluesky": {
           "status": "none"
@@ -450,7 +459,8 @@
         },
         "youtube": {
           "handle": "@AndyBeshearKY",
-          "url": "https://www.youtube.com/@AndyBeshearKY"
+          "url": "https://www.youtube.com/@AndyBeshearKY",
+          "channel_id": "UC3-AqMLtcjbJaLYXQnAPH8g"
         },
         "bluesky": {
           "handle": "@andybeshearky.bsky.social",
@@ -486,7 +496,8 @@
         },
         "youtube": {
           "handle": "@Ruben_Gallego",
-          "url": "https://www.youtube.com/@Ruben_Gallego"
+          "url": "https://www.youtube.com/@Ruben_Gallego",
+          "channel_id": "UCxggVFesZy65a0WBT3_roXQ"
         },
         "bluesky": {
           "handle": "@gallegoforarizona.com",
@@ -522,7 +533,8 @@
         },
         "youtube": {
           "handle": "@CoryBooker",
-          "url": "https://www.youtube.com/@CoryBooker"
+          "url": "https://www.youtube.com/@CoryBooker",
+          "channel_id": "UC0rt6GK1jP3gCtPVRtt4EPQ"
         },
         "bluesky": {
           "handle": "@corybooker.com",
@@ -558,7 +570,8 @@
         },
         "youtube": {
           "handle": "@rokhanna",
-          "url": "https://www.youtube.com/@rokhanna"
+          "url": "https://www.youtube.com/@rokhanna",
+          "channel_id": "UCyh7oTKYsxhDWMsvlNP2Kng"
         },
         "bluesky": {
           "handle": "@rokhanna.bsky.social",
@@ -594,7 +607,8 @@
         },
         "youtube": {
           "handle": "@WesMooreforMaryland",
-          "url": "https://www.youtube.com/@WesMooreforMaryland"
+          "url": "https://www.youtube.com/@WesMooreforMaryland",
+          "channel_id": "UCj-dXQRnFlmQDqFYcN2zXuw"
         },
         "bluesky": {
           "handle": "@iamwesmoore.bsky.social",
@@ -696,7 +710,8 @@
         },
         "youtube": {
           "handle": "@TedCruzChannel",
-          "url": "https://www.youtube.com/@TedCruzChannel"
+          "url": "https://www.youtube.com/@TedCruzChannel",
+          "channel_id": "UCzMQMhq7Id0Y_wSDA_CJdGg"
         },
         "threads": {
           "handle": "@tedcruz",
@@ -727,7 +742,8 @@
         },
         "youtube": {
           "handle": "@RonDeSantis",
-          "url": "https://www.youtube.com/@RonDeSantis"
+          "url": "https://www.youtube.com/@RonDeSantis",
+          "channel_id": "UCm8TSZDyDUkiYu-dgd0R0Yg"
         },
         "threads": {
           "status": "none"
@@ -757,7 +773,8 @@
         },
         "youtube": {
           "handle": "@MarcoRubio",
-          "url": "https://www.youtube.com/@MarcoRubio"
+          "url": "https://www.youtube.com/@MarcoRubio",
+          "channel_id": "UCS3pMFB7C_BujEG5xaQIZzw"
         },
         "threads": {
           "handle": "@marcorubio",
@@ -789,7 +806,8 @@
         },
         "youtube": {
           "handle": "@TuckerCarlson",
-          "url": "https://www.youtube.com/@TuckerCarlson"
+          "url": "https://www.youtube.com/@TuckerCarlson",
+          "channel_id": "UCGttrUON87gWfU6dMWm1fcA"
         },
         "threads": {
           "handle": "@tuckercarlson",

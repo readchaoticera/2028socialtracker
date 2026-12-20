@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the dashboard: data/candidates.json + data/followers.csv + src/template.html -> dist/index.html.
+"""Build the dashboard: data/candidates.json + data/followers.csv + data/views.csv + src/template.html -> dist/index.html.
 
 The output is a single self-contained HTML file (data and logo inlined), ready to publish as an Artifact.
 """
@@ -42,7 +42,31 @@ def load():
     if not snaps:
         sys.exit("followers.csv has no rows")
     snapshots = [{"date": d, "counts": snaps[d]} for d in sorted(snaps)]
-    return {**cfg, "snapshots": snapshots}
+    return {**cfg, "snapshots": snapshots, "views": load_views(cids, inactive)}
+
+
+VIEW_PLATFORMS = [{"id": "x", "label": "X"}, {"id": "youtube", "label": "YouTube"}]
+
+
+def load_views(cids, inactive):
+    """data/views.csv -> {platforms, weeks:[{date (Monday), counts:{cid:{pid:{views, posts}}}}]}.
+    Only platforms with at least one figure are included."""
+    path = ROOT / "data/views.csv"
+    weeks, seen = OrderedDict(), set()
+    if path.exists():
+        with open(path, newline="") as f:
+            for i, row in enumerate(csv.DictReader(f), start=2):
+                cid, pid, raw = row["candidate"].strip(), row["platform"].strip(), row["views"].strip()
+                if cid not in cids:
+                    sys.exit(f"views.csv line {i}: unknown candidate '{cid}'")
+                if cid in inactive or not raw:
+                    continue
+                posts = row.get("posts", "").strip()
+                weeks.setdefault(row["week"].strip(), {}).setdefault(cid, {})[pid] = {
+                    "views": int(raw), "posts": int(posts) if posts else None}
+                seen.add(pid)
+    return {"platforms": [p for p in VIEW_PLATFORMS if p["id"] in seen],
+            "weeks": [{"date": d, "counts": weeks[d]} for d in sorted(weeks)]}
 
 
 def main():
@@ -107,7 +131,8 @@ def main():
     (emb_dir / "index.html").write_text(emb_head + emb + "\n</body>\n</html>\n")
     latest = data["snapshots"][-1]
     print(f"Built {out.relative_to(ROOT)}: {len(data['snapshots'])} snapshot(s), latest {latest['date']}, "
-          f"{len(data['candidates'])} candidates x {len(data['platforms'])} platforms")
+          f"{len(data['candidates'])} candidates x {len(data['platforms'])} platforms; "
+          f"views: {len(data['views']['weeks'])} week(s) on {', '.join(p['label'] for p in data['views']['platforms']) or 'none'}")
 
 
 if __name__ == "__main__":

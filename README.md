@@ -1,7 +1,7 @@
 # 2028 Social Tracker
 
-A Chaotic Era dashboard tracking social media followings of potential 2028 Democratic presidential
-candidates on X, TikTok, Facebook and Instagram, one snapshot per week.
+A Chaotic Era dashboard tracking the social media followings of potential 2028 Democratic and Republican
+presidential candidates, one snapshot per week, plus their weekly post views on X and YouTube.
 
 Live dashboard (Artifact): https://claude.ai/artifact/2fFdChcBnZH9bSjYkD2EzD
 
@@ -11,8 +11,10 @@ Live dashboard (Artifact): https://claude.ai/artifact/2fFdChcBnZH9bSjYkD2EzD
 |---|---|
 | `data/candidates.json` | Who is tracked: names, roles, chart color slot, and the account handle on each platform |
 | `data/followers.csv` | Every weekly count, one row per person × platform × snapshot, with its source |
+| `data/views.csv` | Weekly post views on X and YouTube, one row per Monday–Sunday week × person × platform |
 | `src/template.html` | The dashboard page (styles + script); data is injected at build time |
 | `scripts/fetch_counts.py` | Fetches this week's counts and appends a snapshot to the CSV |
+| `scripts/fetch_views.py` | Fetches last week's post views on X and YouTube into `data/views.csv` |
 | `scripts/fetch_avatars.py` | Downloads each person's X profile picture into `assets/avatars/` as a face-centred 96px thumbnail (run when adding someone) |
 | `scripts/email_graphic.py` | Renders compact two-column ranking images (one per party) for the newsletter into `email/` (not committed) |
 | `scripts/build.py` | Builds `dist/index.html` (published as the Artifact) and `docs/embed-k7q2m9/` (the embed served by GitHub Pages for the paywalled beehiiv post) |
@@ -21,6 +23,7 @@ Live dashboard (Artifact): https://claude.ai/artifact/2fFdChcBnZH9bSjYkD2EzD
 
 ```bash
 python3 scripts/fetch_counts.py                      # all five platforms fetched automatically
+python3 scripts/fetch_views.py                       # last week's post views (run on Monday)
 python3 scripts/build.py
 ```
 
@@ -57,12 +60,34 @@ To remove someone, set `"active": false` on them in `data/candidates.json`: they
 - Instagram: instastatistics.com when it tracks the account and is at most 7 days behind (free); otherwise Social Blade (1 credit)
 - Facebook: the larger of Social Blade page likes (dated daily; 1 credit per page) and the latest hand-checked follower count in `data/facebook_followers.csv`. To add a follower count, append a row: `candidate,followers,date,source`. Credentials come from the `SOCIALBLADE_CLIENT_ID` and `SOCIALBLADE_TOKEN` environment variables on the 2028socialtracker cloud environment. Never commit them.
 
+## Weekly post views
+
+The "Weekly Post Views" section ranks people by the views their posts got in the last complete
+Monday–Sunday week (UTC), with a week-by-week chart. Weeks are stored under their Monday.
+
+- X: `api.fxtwitter.com/2/profile/<handle>/statuses?with_replies=1`, paged back to the start of the week. The
+  week's figure is the sum of the view counts on every post and reply the account itself published that week
+  (reposts of other accounts are left out), read when the script runs, so run it on Monday for consistent
+  figures. The plain `statuses` route has returned HTTP 500 since 2026-12-10 (FxEmbed issue 2850), hence
+  `with_replies=1`. fxtwitter sometimes answers 404 for a real account; the script retries, and anything still
+  missing is listed under "Needs attention" and can be re-run with `--candidate <id> --only x`.
+- YouTube: Social Blade daily channel views (1 credit per channel, about 18 a week). The week's figure is the
+  channel's total views at the end of Sunday minus the end of the Sunday before, so it includes views on older
+  videos. Social Blade keeps 30 days, so up to four missed weeks can be backfilled with `--weeks 4`.
+  The channel id is looked up once from the channel page and cached in `data/candidates.json`.
+- TikTok, Instagram, Facebook, Threads and Bluesky are not included: they don't publish view counts that can
+  be collected reliably.
+
+Existing rows are never overwritten unless `--overwrite` is passed. The first three weeks (Nov 23 – Dec 13)
+were backfilled on Dec 20, so their X figures include a week or more of extra views compared with a
+Monday reading.
+
 ## Automatic weekly update
 
 A scheduled Claude task runs every Monday at 7:40am Eastern on the `2028socialtracker` cloud environment.
-It runs `fetch_counts.py` and `build.py`, commits, pushes, and republishes the Artifact, then sends a push
+It runs `fetch_counts.py`, `fetch_views.py` and `build.py`, commits, pushes, and republishes the Artifact, then sends a push
 notification with the top five, the biggest weekly gains, anything it could not refresh, and Social Blade
-credits left. A normal week uses about 25–30 credits.
+credits left. A normal week uses about 45 credits (about 18 of them for YouTube views).
 
 ## GitHub Pages
 
