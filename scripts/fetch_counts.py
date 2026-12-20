@@ -97,24 +97,29 @@ def parse_compact(t):
 
 
 def fetch_youtube(handle, today):
-    """Channel page header (free). YouTube A/B-tests a layout that omits the count, so retry a few times;
-    if it never appears, fall back to the Social Blade API (1 credit)."""
+    """Subscriber count from the channel page (free). YouTube serves several layouts:
+    the older header ("content":"93K subscribers") and the newer one ("@Handle • 93K subscribers"),
+    where other channels on the page appear the same way, so the newer form is matched to this handle.
+    Some page loads carry no count at all, so retry a few times."""
     h = handle.lstrip("@")
-    for attempt in range(5):
+    newer = re.compile(r"@" + re.escape(h) + r"[^\w\d]{0,8}\s*\u2022\s*[^\d]{0,8}([\d.,]+[KMB]?) subscribers?", re.I)
+    for attempt in range(6):
         page = get(f"https://www.youtube.com/@{h}")
         m = (re.search(r'"content":"([\d.,]+[KMB]?) subscribers?"', page)
-             or re.search(r'"subscriberCountText":\{"simpleText":"([\d.,]+[KMB]?) subscribers?"', page))
+             or re.search(r'"subscriberCountText":\{"simpleText":"([\d.,]+[KMB]?) subscribers?"', page)
+             or newer.search(page))
         if m:
             n, rounded = parse_compact(m.group(1))
             return n, today, f"https://www.youtube.com/@{h}", rounded
+        # Another layout carries the count only in a screen-reader label ("66.9 thousand subscribers").
+        # It appears once per channel page; use it only when exactly one distinct label is present.
+        labels = set(re.findall(r'"accessibilityLabel":"([\d.,]+)(?: (thousand|million|billion))? subscribers?', page))
+        if len(labels) == 1:
+            num, word = labels.pop()
+            mult = {"thousand": 1e3, "million": 1e6, "billion": 1e9}.get(word, 1)
+            return int(round(float(num.replace(",", "")) * mult)), today, f"https://www.youtube.com/@{h}", mult != 1
         time.sleep(2)
-    data = socialblade("youtube", h)
-    daily = sorted(data.get("daily") or [], key=lambda r: r["date"])
-    n = daily[-1].get("subscribers") if daily else None
-    date = daily[-1]["date"][:10] if daily else today
-    if n is None:
-        n = data["statistics"]["total"]["subscribers"]
-    return int(n), date, f"https://socialblade.com/youtube/handle/{h.lower()}", True
+    raise ValueError("subscriber count not found on channel page")
 
 
 def socialblade(platform, handle):
