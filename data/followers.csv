@@ -542,3 +542,129 @@ snapshot,candidate,platform,followers,approximate,count_date,source,note
 2026-12-13,cruz,x,7042059,false,2026-12-13,https://api.fxtwitter.com/tedcruz,
 2026-12-13,cruz,youtube,78500,true,2026-12-13,https://www.youtube.com/@TedCruzChannel,
 2026-12-13,vance,facebook,583000,true,2026-12-14,https://www.facebook.com/100070055152736/,"Page followers, checked by hand; Social Blade has stopped crawling this page"
+2026-12-20,harris,x,20904212,false,2026-12-13,https://api.fxtwitter.com/KamalaHarris,Carried forward.
+2026-12-20,harris,tiktok,10155346,false,2026-12-20,https://www.tiktok.com/@kamalaharris,
+2026-12-20,harris,facebook,6254178,false,2026-12-20,https://socialblade.com/facebook/page/kamalaharris,Page likes (Social Blade)
+2026-12-20,harris,instagram,20036090,false,2026-12-19,https://instastatistics.com/kamalaharris,
+2026-12-20,harris,youtube,857000,true,2026-12-20,https://socialblade.com/youtube/handle/kamalaharris,
+2026-12-20,harris,threads,4838367,false,2026-12-20,https://www.threads.com/@kamalaharris,
+2026-12-20,harris,bluesky,204681,false,2026-12-20,https://bsky.app/profile/kamalaharris.com,
+2026-12-20,newsom,x,3138053,false,2026-12-20,https://api.fxtwitter.com/GavinNewsom,
+2026-12-20,newsom,tiktok,3126757,false,2026-12-20,https://www.tiktok.com/@gavinnewsom,
+2026-12-20,newsom,facebook,2316912,false,2026-12-20,https://socialblade.com/facebook/page/gavinnewsom,Page likes (Social Blade)
+2026-12-20,newsom,instagram,4133337,false,2026-12-20,https://socialblade.com/instagram/user/gavinnewsom,
+2026-12-20,newsom,youtube,130000,true,2026-12-13,https://www.youtube.com/@GavinNewsom,Carried forward.
+2026-12-20,newsom,threads,1111090,false,2026-12-20,https://www.threads.com/@gavinnewsom,
+2026-12-20,newsom,bluesky,259282,false,2026-12-20,https://bsky.app/profile/gavinnewsom.bsky.social,
+2026-12-20,ossoff,x,1145897,false,2026-12-20,https://api.fxtwitter.com/ossoff,
+2026-12-20,ossoff,tiktok,1086773,false,2026-12-20,https://www.tiktok.com/@jon,
+2026-12-20,ossoff,facebook,1272340,false,2026-12-20,https://socialblade.com/facebook/page/jonossoff,Page likes (Social Blade)
+2026-12-20,ossoff,instagram,1628046,false,2026-12-20,https://instastatistics.com/jonossoff,
+2026-12-20,ossoff,youtube,231000,true,2026-12-13,https://www.youtube.com/@SenJonOssoff,Carried forward.
+2026-12-20,ossoff,threads,743087,false,2026-12-20,https://www.threads.com/@jonossoff,
+2026-12-20,ossoff,bluesky,65732,false,2026-12-20,https://bsky.app/profile/ossoff.bsky.social,
+2026-12-20,warnock,x,1207043,false,2026-12-20,https://api.fxtwitter.com/ReverendWarnock,
+2026-12-20,warnock,tiktok,20312,false,2026-12-20,https://www.tiktok.com/@raphaelwarnock,
+2026-12-20,warnock,facebook,289304,false,2026-12-20,https://socialblade.com/facebook/page/reverendwarnock,Page likes (Social Blade)
+2026-12-20,warnock,instagram,444163,false,2026-12-20,https://socialblade.com/instagram/user/raphaelwarnock,
+2026-12-20,warnock,youtube,6090,true,2026-12-20,https://socialblade.com/youtube/handle/reverendraphaelwarnock2754,
+2026-12-20,warnock,threads,347607,false,2026-12-20,https://www.threads.com/@raphaelwarnock,
+2026-12-20,kelly,x,529963,false,2026-12-20,https://api.fxtwitter.com/CaptMarkKelly,
+2026-12-20,kelly,tiktok,480800,false,2026-12-20,https://www.tiktok.com/@captmarkkelly,
+2026-12-20,kelly,facebook,817551,false,2026-12-20,https://socialblade.com/facebook/page/captmarkkelly,Page likes (Social Blade)
+2026-12-20,kelly,instagram,852913,false,2026-12-20,https://socialblade.com/instagram/user/captmarkkelly,
+2026-12-20,kelly,youtube,66700,true,2026-12-13,https://www.youtube.com/@CaptMarkKelly,Carried forward.
+2026-12-20,kelly,threads,1017562,false,2026-12-20,https://www.threads.com/@captmarkkelly,
+2026-12-20,kelly,bluesky,142710,false,2026-12-20,https://bsky.app/profile/captmarkkelly.bsky.social,
+2026-12-20,buttigieg,x,3751316,false,2026-12-20,https://api.fxtwitter.com/PeteButtigieg,
+2026-12-20,buttigieg,tiktok,1471084,false,2026-12-20,https://www.tiktok.com/@petebuttigieg,
+2026-12-20,buttigieg,facebook,1754580,false,2026-12-20,https://socialblade.com/facebook/page/petebuttigieg,Page likes (Social Blade)
+2026-12-20,buttigieg,instagram,3812347,false,2026-12-17,https://instastatistics.com/pete.buttigieg,
+2026-12-20,buttigieg,youtube,360000,true,2026-12-20,https://socialblade.com/youtube/handle/petebuttigieg,
+2026-12-20,buttigieg,threads,2265101,false,2026-12-20,https://www.threads.com/@pete.buttigieg,
+2026-12-20,buttigieg,bluesky,764051,false,2026-12-20,https://bsky.app/profile/petebuttigieg.bsky.social,
+2026-12-20,shapiro,x,315734,false,2026-12-20,https://api.fxtwitter.com/JoshShapiroPA,
+2026-12-20,shapiro,tiktok,105562,false,2026-12-20,https://www.tiktok.com/@joshshapiropa,
+2026-12-20,shapiro,facebook,247565,false,2026-12-20,https://socialblade.com/facebook/page/joshshapiropa,Page likes (Social Blade)
+2026-12-20,shapiro,instagram,198462,false,2026-12-20,https://socialblade.com/instagram/user/joshshapiropa,
+2026-12-20,shapiro,youtube,1660,true,2026-12-13,https://www.youtube.com/@JoshShapiroforPennsylvania,Carried forward.
+2026-12-20,shapiro,threads,120401,false,2026-12-20,https://www.threads.com/@joshshapiropa,
+2026-12-20,shapiro,bluesky,814,false,2026-12-20,https://bsky.app/profile/joshshapiropa.bsky.social,
+2026-12-20,pritzker,x,210658,false,2026-12-20,https://api.fxtwitter.com/JBPritzker,
+2026-12-20,pritzker,tiktok,38164,false,2026-12-20,https://www.tiktok.com/@jbpritzker,
+2026-12-20,pritzker,facebook,542023,false,2026-12-20,https://socialblade.com/facebook/page/jbpritzker,Page likes (Social Blade)
+2026-12-20,pritzker,instagram,372117,false,2026-12-20,https://socialblade.com/instagram/user/jbpritzker,
+2026-12-20,pritzker,youtube,22900,true,2026-12-20,https://socialblade.com/youtube/handle/jbpritzker,
+2026-12-20,pritzker,threads,233750,false,2026-12-20,https://www.threads.com/@jbpritzker,
+2026-12-20,pritzker,bluesky,79698,false,2026-12-20,https://bsky.app/profile/jbpritzker.bsky.social,
+2026-12-20,slotkin,x,77202,false,2026-12-20,https://api.fxtwitter.com/ElissaSlotkin,
+2026-12-20,slotkin,tiktok,37636,false,2026-12-20,https://www.tiktok.com/@elissaslotkinhq,
+2026-12-20,slotkin,facebook,211059,false,2026-12-20,https://socialblade.com/facebook/page/elissaslotkin,Page likes (Social Blade)
+2026-12-20,slotkin,instagram,181429,false,2026-12-20,https://socialblade.com/instagram/user/elissa.slotkin,
+2026-12-20,slotkin,youtube,8070,true,2026-12-13,https://www.youtube.com/@Elissa.Slotkin,Carried forward.
+2026-12-20,slotkin,threads,130445,false,2026-12-20,https://www.threads.com/@elissa.slotkin,
+2026-12-20,emanuel,x,211514,false,2026-12-20,https://api.fxtwitter.com/RahmEmanuel,
+2026-12-20,emanuel,facebook,172724,false,2026-12-20,https://socialblade.com/facebook/page/rahmemanuel,Page likes (Social Blade)
+2026-12-20,emanuel,instagram,100002,false,2026-12-20,https://instastatistics.com/rahmemanuel,
+2026-12-20,emanuel,threads,5914,false,2026-12-20,https://www.threads.com/@rahmemanuel,
+2026-12-20,emanuel,bluesky,1736,false,2026-12-20,https://bsky.app/profile/rahmemanuel.bsky.social,
+2026-12-20,beshear,x,162500,false,2026-12-20,https://api.fxtwitter.com/AndyBeshearKY,
+2026-12-20,beshear,tiktok,65666,false,2026-12-20,https://www.tiktok.com/@andybeshearky,
+2026-12-20,beshear,facebook,362099,false,2026-12-20,https://socialblade.com/facebook/page/andybeshearky,Page likes (Social Blade)
+2026-12-20,beshear,instagram,250661,false,2026-12-20,https://socialblade.com/instagram/user/andybeshearky,
+2026-12-20,beshear,youtube,913,false,2026-12-13,https://www.youtube.com/@AndyBeshearKY,Carried forward.
+2026-12-20,beshear,threads,61324,false,2026-12-20,https://www.threads.com/@andybeshearky,
+2026-12-20,beshear,bluesky,20746,false,2026-12-20,https://bsky.app/profile/andybeshearky.bsky.social,
+2026-12-20,gallego,x,215843,false,2026-12-20,https://api.fxtwitter.com/RubenGallego,
+2026-12-20,gallego,tiktok,97501,false,2026-12-20,https://www.tiktok.com/@rubengallegoaz,
+2026-12-20,gallego,facebook,67722,false,2026-12-20,https://socialblade.com/facebook/page/gallegoforarizona,Page likes (Social Blade)
+2026-12-20,gallego,instagram,43239,false,2026-12-20,https://socialblade.com/instagram/user/gallegoforaz,
+2026-12-20,gallego,youtube,3880,true,2026-12-13,https://www.youtube.com/@Ruben_Gallego,Carried forward.
+2026-12-20,gallego,threads,46584,false,2026-12-20,https://www.threads.com/@gallegoforaz,
+2026-12-20,gallego,bluesky,347,false,2026-12-20,https://bsky.app/profile/gallegoforarizona.com,
+2026-12-20,booker,x,4334514,false,2026-12-13,https://api.fxtwitter.com/CoryBooker,Carried forward.
+2026-12-20,booker,tiktok,1963037,false,2026-12-20,https://www.tiktok.com/@corybooker,
+2026-12-20,booker,facebook,2002403,false,2026-12-20,https://socialblade.com/facebook/page/corybooker,Page likes (Social Blade)
+2026-12-20,booker,instagram,3561429,false,2026-12-20,https://socialblade.com/instagram/user/corybooker,
+2026-12-20,booker,youtube,93000,true,2026-12-13,https://www.youtube.com/@CoryBooker,Carried forward.
+2026-12-20,booker,threads,977935,false,2026-12-20,https://www.threads.com/@corybooker,
+2026-12-20,booker,bluesky,193678,false,2026-12-20,https://bsky.app/profile/corybooker.com,
+2026-12-20,khanna,x,492423,false,2026-12-13,https://api.fxtwitter.com/RoKhanna,Carried forward.
+2026-12-20,khanna,tiktok,526204,false,2026-12-20,https://www.tiktok.com/@rokhannausa,
+2026-12-20,khanna,facebook,526401,false,2026-12-20,https://socialblade.com/facebook/page/rokhannausa,Page likes (Social Blade)
+2026-12-20,khanna,instagram,207361,false,2026-12-20,https://socialblade.com/instagram/user/rokhannausa,
+2026-12-20,khanna,youtube,12800,true,2026-12-20,https://socialblade.com/youtube/handle/rokhanna,
+2026-12-20,khanna,threads,101240,false,2026-12-20,https://www.threads.com/@rokhannausa,
+2026-12-20,khanna,bluesky,96281,false,2026-12-20,https://bsky.app/profile/rokhanna.bsky.social,
+2026-12-20,moore,x,144870,false,2026-12-13,https://api.fxtwitter.com/iamwesmoore,Carried forward.
+2026-12-20,moore,tiktok,12619,false,2026-12-20,https://www.tiktok.com/@wesmoore,
+2026-12-20,moore,facebook,220428,false,2026-12-20,https://socialblade.com/facebook/page/iamwesmoore,Page likes (Social Blade)
+2026-12-20,moore,instagram,350764,false,2026-12-20,https://socialblade.com/instagram/user/iamwesmoore,
+2026-12-20,moore,youtube,796,false,2026-12-13,https://www.youtube.com/@WesMooreforMaryland,Carried forward.
+2026-12-20,moore,threads,205344,false,2026-12-20,https://www.threads.com/@iamwesmoore,
+2026-12-20,moore,bluesky,2547,false,2026-12-20,https://bsky.app/profile/iamwesmoore.bsky.social,
+2026-12-20,vance,x,5556602,false,2026-12-13,https://api.fxtwitter.com/JDVance,Carried forward.
+2026-12-20,vance,tiktok,3590465,false,2026-12-20,https://www.tiktok.com/@jd,
+2026-12-20,vance,facebook,583000,true,2026-12-14,https://www.facebook.com/100070055152736/,"Page followers, checked by hand; Social Blade has stopped crawling this page"
+2026-12-20,vance,instagram,3076343,false,2026-12-19,https://instastatistics.com/jdvance,
+2026-12-20,cruz,x,7040931,false,2026-12-20,https://api.fxtwitter.com/tedcruz,
+2026-12-20,cruz,tiktok,46264,false,2026-12-20,https://www.tiktok.com/@tedcruz,
+2026-12-20,cruz,facebook,2894417,false,2026-12-20,https://socialblade.com/facebook/page/tedcruzpage,Page likes (Social Blade)
+2026-12-20,cruz,instagram,1163540,false,2026-12-20,https://socialblade.com/instagram/user/tedcruz,
+2026-12-20,cruz,youtube,78500,true,2026-12-13,https://www.youtube.com/@TedCruzChannel,Carried forward.
+2026-12-20,cruz,threads,184924,false,2026-12-20,https://www.threads.com/@tedcruz,
+2026-12-20,desantis,x,3306601,false,2026-12-13,https://api.fxtwitter.com/RonDeSantis,Carried forward.
+2026-12-20,desantis,facebook,719822,false,2026-12-20,https://socialblade.com/facebook/page/rondesantis,Page likes (Social Blade)
+2026-12-20,desantis,instagram,1239916,false,2026-12-20,https://socialblade.com/instagram/user/rondesantis,
+2026-12-20,desantis,youtube,31100,true,2026-12-13,https://www.youtube.com/@RonDeSantis,Carried forward.
+2026-12-20,rubio,x,5094921,false,2026-12-20,https://api.fxtwitter.com/marcorubio,
+2026-12-20,rubio,facebook,1440549,false,2026-12-20,https://socialblade.com/facebook/page/marcorubio,Page likes (Social Blade)
+2026-12-20,rubio,instagram,2883646,false,2026-12-20,https://socialblade.com/instagram/user/marcorubio,
+2026-12-20,rubio,youtube,18500,true,2026-12-13,https://www.youtube.com/@MarcoRubio,Carried forward.
+2026-12-20,rubio,threads,310465,false,2026-12-20,https://www.threads.com/@marcorubio,
+2026-12-20,carlson,x,17902610,false,2026-12-13,https://api.fxtwitter.com/TuckerCarlson,Carried forward.
+2026-12-20,carlson,tiktok,3811201,false,2026-12-20,https://www.tiktok.com/@tuckercarlson,
+2026-12-20,carlson,facebook,4603058,false,2026-12-20,https://socialblade.com/facebook/page/210598158304,Page likes (Social Blade)
+2026-12-20,carlson,instagram,6468538,false,2026-12-19,https://instastatistics.com/tuckercarlson,
+2026-12-20,carlson,youtube,5830000,true,2026-12-13,https://www.youtube.com/@TuckerCarlson,Carried forward.
+2026-12-20,carlson,threads,435289,false,2026-12-20,https://www.threads.com/@tuckercarlson,
