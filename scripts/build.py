@@ -8,6 +8,7 @@ from collections import OrderedDict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+PAGE_PATH = "page-r4w8n2"    # docs/<PAGE_PATH>/ is the iframe source for the paywalled beehiiv custom page
 EMBED_PATH = "embed-k7q2m9"  # docs/<EMBED_PATH>/ is the iframe source for the paywalled beehiiv post
 
 
@@ -91,6 +92,16 @@ def main():
     emb_head = head.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n'
                             '<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noai, noimageai">\n'
                             '<meta name="googlebot" content="noindex, nofollow">')
+    # Page version for the paywalled beehiiv custom page: keeps the headline, party switch and
+    # methodology; drops the masthead, subscribe bar and footer (beehiiv supplies navbar/footer).
+    page = html
+    for pat in (r'<header class="masthead">.*?</header>', r'<aside class="cta".*?</aside>', r'<footer class="site-footer">.*?</footer>'):
+        page, n = _re.subn(pat, "", page, count=1, flags=_re.S)
+        assert n == 1, f"page build: pattern not found: {pat}"
+    page_dir = ROOT / f"docs/{PAGE_PATH}"
+    page_dir.mkdir(parents=True, exist_ok=True)
+    (page_dir / "index.html").write_text(emb_head + page + "\n</body>\n</html>\n")
+
     emb_dir = ROOT / f"docs/{EMBED_PATH}"
     emb_dir.mkdir(parents=True, exist_ok=True)
     (emb_dir / "index.html").write_text(emb_head + emb + "\n</body>\n</html>\n")

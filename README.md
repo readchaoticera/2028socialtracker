@@ -80,3 +80,10 @@ iframes in a beehiiv post whose Web Audience is set to paid subscribers:
 
 Options: `party=D|R` picks the side, `solo=1` hides the party switch, `methods=0` hides the methodology list.
 It rebuilds every Monday with the rest of the site, so the post stays current without edits.
+
+## beehiiv custom page
+
+`docs/page-r4w8n2/` is the version shown on the paywalled beehiiv custom page (premium page, embed block
+with an iframe, same setup as the YouTube Data page). It keeps the headline and party switch, drops the
+masthead, subscribe bar and footer, and posts its height to the parent page (`chaoticera-embed-height`)
+so the iframe sizes itself. It rebuilds every Monday with everything else.

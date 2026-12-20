@@ -347,7 +347,7 @@ td.total .cnt { font-family: var(--serif); font-size: 1rem; }
   <section class="methodology">
     <h2>How this is counted</h2>
     <ul>
-      <li><strong>One account per person per platform.</strong> We track each politician’s personal or political account. Official government accounts, such as a governor’s, senator’s or representative’s office account, are never counted. Where a second account is prominent it is named in the notes below.</li>
+      <li><strong>One account per person per platform.</strong> We track each politician’s personal or political account. Official government accounts, such as a governor’s, senator’s or representative’s office account, are never counted.</li>
       <li><strong>Followers, not engagement.</strong> Facebook figures are the larger of the page’s likes (from Social Blade) and its followers (checked by hand). YouTube figures are channel subscribers. TikTok, Instagram, YouTube and often Facebook display rounded figures (“5.2M”); those are recorded as shown. Small weekly changes on rounded figures can be noise.</li>
       <li><strong>“No account”</strong> means we found no active personal account on that platform. It counts as zero in the combined total.</li>
       <li><strong>Combined audience obviously double-counts some people.</strong> Many people may follow a politician on multiple platforms.</li>
@@ -643,10 +643,27 @@ const DATA = /*__DATA__*/null;
   window.addEventListener("hashchange", () => { const id = partyFromHash(); if (id !== party) setParty(id); else renderParty(); });
   function renderAll() { document.querySelector("main").dataset.party = party; renderParty(); renderTabs(); renderBars(); renderChips(); renderTrend(); }
   document.getElementById("footnote").textContent =
-    `Latest counts collected ${fmtDate(latest.date)}. Per-account sources are recorded in data/followers.csv.`;
+    `Latest counts collected ${fmtDate(latest.date)}.`;
 
   if (QS.has("solo")) document.getElementById("party").hidden = true;      // one party only, no switch
   if (QS.get("methods") === "0") document.querySelector(".methodology").hidden = true;  // methodology shown in one iframe only
   renderAll();
+
+  // When embedded (beehiiv page iframe), tell the parent page how tall we are so it can size the
+  // iframe with no inner scrollbar or blank space. Same message the YouTube leaderboard embed sends.
+  if (window.parent !== window) {
+    let last = 0;
+    const post = () => {
+      // Measure the content, not the viewport: the document is never shorter than the iframe itself,
+      // which would stop the frame from shrinking when the page gets shorter (e.g. Republicans view).
+      const h = Math.ceil(document.body.getBoundingClientRect().height);
+      if (Math.abs(h - last) > 1) { last = h; window.parent.postMessage({ type: "chaoticera-embed-height", height: h }, "*"); }
+    };
+    window.addEventListener("load", post);
+    window.addEventListener("resize", post);
+    if (window.ResizeObserver) new ResizeObserver(post).observe(document.body);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(post);
+    post();
+  }
 })();
 </script>
