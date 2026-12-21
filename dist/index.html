@@ -384,7 +384,7 @@ td.total .cnt { font-family: var(--serif); font-size: 1rem; }
       <li><strong>Combined audience obviously double-counts some people.</strong> Many people may follow a politician on multiple platforms.</li>
       <li><strong>Snapshots are weekly.</strong> Counts are collected once a week: X and TikTok from public profile data (exact counts), YouTube from the channel page (rounded by YouTube), Bluesky and Threads from their public profiles (exact counts), and Facebook and Instagram from the Social Blade and Instastatistics trackers. The source for every figure is kept in the data file.</li>
       <li><strong>In an age of algorithmic feeds, do followers matter?</strong> Followers are just one of many metrics that we track to understand an account’s online influence. Following an account or subscribing to a YouTube channel is an important engagement signal that a user makes. That is why this dashboard also tracks weekly post views, below the follower charts.</li>
-      <li><strong>Weekly post views.</strong> A week runs Monday to Sunday (UTC). On X it is the total of the view counts X shows on every post the account itself published that week (reposts of other accounts are left out), read the following Monday; posts keep collecting views after that, so a week’s figure is a snapshot, not a final tally. On YouTube it is how many views the whole channel gained that week, from Social Blade’s daily channel totals, so it includes views on older videos. TikTok, Instagram, Facebook, Threads and Bluesky are not included because they don’t publish view counts that can be collected reliably each week.</li>
+      <li><strong>Weekly post views.</strong> A week runs Monday to Sunday (UTC). On X it is the total of the view counts X shows on every post the account itself published that week (reposts of other accounts are left out), read the following Monday; posts keep collecting views after that, so a week’s figure is a snapshot, not a final tally. On TikTok it is the play counts (as TikTok rounds them) of the videos posted that week, read the following Monday; TikTok views start with the week of Dec 21, 2026. On YouTube it is how many views the whole channel gained that week, from Social Blade’s daily channel totals, so it includes views on older videos. Instagram, Facebook, Threads and Bluesky are not included because they don’t publish view counts that can be collected reliably each week.</li>
     </ul>
     <p class="footnote" id="footnote"></p>
   </section>
@@ -767,6 +767,7 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
       `How many views each person’s posts get in a week on ${names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]}. ` +
       `Each week runs Monday to Sunday. ` +
       (VW.platforms.some(p => p.id === "x") ? "X counts views on the posts published that week. " : "") +
+      (VW.platforms.some(p => p.id === "tiktok") ? "TikTok counts plays on the videos posted that week. " : "") +
       (VW.platforms.some(p => p.id === "youtube") ? "YouTube counts all views the channel gained that week, including on older videos." : "");
   }
 

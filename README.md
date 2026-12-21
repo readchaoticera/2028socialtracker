@@ -14,7 +14,7 @@ Live dashboard (Artifact): https://claude.ai/artifact/2fFdChcBnZH9bSjYkD2EzD
 | `data/views.csv` | Weekly post views on X and YouTube, one row per Monday–Sunday week × person × platform |
 | `src/template.html` | The dashboard page (styles + script); data is injected at build time |
 | `scripts/fetch_counts.py` | Fetches this week's counts and appends a snapshot to the CSV |
-| `scripts/fetch_views.py` | Fetches last week's post views on X and YouTube into `data/views.csv` |
+| `scripts/fetch_views.py` | Fetches last week's post views on X, TikTok and YouTube into `data/views.csv`; `--collect-tiktok` (daily) records new TikTok videos in `data/tiktok_seen.json` |
 | `scripts/fetch_avatars.py` | Downloads each person's X profile picture into `assets/avatars/` as a face-centred 96px thumbnail (run when adding someone) |
 | `scripts/email_graphic.py` | Renders compact two-column ranking images (one per party) for the newsletter into `email/` (not committed) |
 | `scripts/build.py` | Builds `dist/index.html` (published as the Artifact) and `docs/embed-k7q2m9/` (the embed served by GitHub Pages for the paywalled beehiiv post) |
@@ -71,12 +71,19 @@ Monday–Sunday week (UTC), with a week-by-week chart. Weeks are stored under th
   figures. The plain `statuses` route has returned HTTP 500 since 2026-12-10 (FxEmbed issue 2850), hence
   `with_replies=1`. fxtwitter sometimes answers 404 for a real account; the script retries, and anything still
   missing is listed under "Needs attention" and can be re-run with `--candidate <id> --only x`.
+- TikTok: TikTok's official creator-profile embed (`www.tiktok.com/embed/@<handle>`), which lists pinned videos
+  plus the 10 latest, each with its play count as TikTok shows it (rounded). Every run records the videos it
+  sees in `data/tiktok_seen.json`, along with the time span it fully covers. The week's figure is the plays on
+  the videos posted that week, read on Monday; videos that have dropped out of the embed are read from their
+  own pages. Several people post more than 10 TikToks a week, so `python3 scripts/fetch_views.py
+  --collect-tiktok` must also run daily, or those weeks are reported as not covered. TikTok starts with the
+  week of 2026-12-21 (`TIKTOK_START`). TikTok answers bursts with HTTP 429, so the script pauses between accounts.
 - YouTube: Social Blade daily channel views (1 credit per channel, about 18 a week). The week's figure is the
   channel's total views at the end of Sunday minus the end of the Sunday before, so it includes views on older
   videos. Social Blade keeps 30 days, so up to four missed weeks can be backfilled with `--weeks 4`.
   The channel id is looked up once from the channel page and cached in `data/candidates.json`.
-- TikTok, Instagram, Facebook, Threads and Bluesky are not included: they don't publish view counts that can
-  be collected reliably.
+- Instagram, Facebook, Threads and Bluesky are not included. Instagram sends logged-out visitors from cloud
+  servers to its login page, and the others don't publish view counts.
 
 Existing rows are never overwritten unless `--overwrite` is passed. The first three weeks (Nov 23 – Dec 13)
 were backfilled on Dec 20, so their X figures include a week or more of extra views compared with a

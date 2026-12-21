@@ -45,7 +45,7 @@ def load():
     return {**cfg, "snapshots": snapshots, "views": load_views(cids, inactive)}
 
 
-VIEW_PLATFORMS = [{"id": "x", "label": "X"}, {"id": "youtube", "label": "YouTube"}]
+VIEW_PLATFORMS = [{"id": "x", "label": "X"}, {"id": "tiktok", "label": "TikTok"}, {"id": "youtube", "label": "YouTube"}]
 
 
 def load_views(cids, inactive):
