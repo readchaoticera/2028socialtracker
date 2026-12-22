@@ -62,6 +62,9 @@ To remove someone, set `"active": false` on them in `data/candidates.json`: they
 
 ## Weekly post views
 
+**Currently hidden from the page** (`SHOW_VIEWS = False` in `scripts/build.py`) while the section is
+rethought. The data below is still collected every week; set `SHOW_VIEWS = True` and rebuild to show it again.
+
 The "Weekly Post Views" section ranks people by the views their posts got in the last complete
 Monday–Sunday week (UTC), with a week-by-week chart. Weeks are stored under their Monday.
 

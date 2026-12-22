@@ -10,6 +10,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PAGE_PATH = "page-r4w8n2"    # docs/<PAGE_PATH>/ is the iframe source for the paywalled beehiiv custom page
 EMBED_PATH = "embed-k7q2m9"  # docs/<EMBED_PATH>/ is the iframe source for the paywalled beehiiv post
+# Weekly post views (data/views.csv) are still collected but hidden from the page while the user
+# rethinks that section. Set to True to show the "Weekly Post Views" section again.
+SHOW_VIEWS = False
 
 
 def load():
@@ -42,7 +45,8 @@ def load():
     if not snaps:
         sys.exit("followers.csv has no rows")
     snapshots = [{"date": d, "counts": snaps[d]} for d in sorted(snaps)]
-    return {**cfg, "snapshots": snapshots, "views": load_views(cids, inactive)}
+    views = load_views(cids, inactive) if SHOW_VIEWS else {"platforms": [], "weeks": []}
+    return {**cfg, "snapshots": snapshots, "views": views}
 
 
 VIEW_PLATFORMS = [{"id": "x", "label": "X"}, {"id": "tiktok", "label": "TikTok"}, {"id": "youtube", "label": "YouTube"}]
