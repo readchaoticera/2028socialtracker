@@ -794,3 +794,13 @@ snapshot,candidate,platform,followers,approximate,count_date,source,note
 2026-12-28,rubio,x,5114234,false,2026-12-28,https://api.fxtwitter.com/marcorubio,
 2026-12-28,carlson,x,17900245,false,2026-12-28,https://api.fxtwitter.com/TuckerCarlson,
 2026-12-28,vance,facebook,586000,true,2026-12-28,https://www.facebook.com/100070055152736/,"Page followers, checked by hand; Social Blade has stopped crawling this page"
+2026-12-28,hawley,x,2502438,false,2026-12-28,https://api.fxtwitter.com/HawleyMO,
+2026-12-28,hawley,facebook,301932,false,2026-12-28,https://socialblade.com/facebook/page/hawleymo,Page likes (Social Blade)
+2026-12-28,hawley,instagram,144894,false,2026-12-28,https://socialblade.com/instagram/user/joshhawleymo,
+2026-12-28,youngkin,x,269323,false,2026-12-28,https://api.fxtwitter.com/GlennYoungkin,
+2026-12-28,youngkin,facebook,137751,false,2026-12-28,https://socialblade.com/facebook/page/glennyoungkin,Page likes (Social Blade)
+2026-12-28,youngkin,instagram,110348,false,2026-12-28,https://socialblade.com/instagram/user/glennyoungkin,
+2026-12-28,youngkin,youtube,6700,true,2026-12-28,https://www.youtube.com/@GlennYoungkin,
+2026-12-28,sanders,x,2144193,false,2026-12-28,https://api.fxtwitter.com/SarahHuckabee,
+2026-12-28,sanders,facebook,930072,false,2026-12-28,https://socialblade.com/facebook/page/sarahhuckabeesanders,Page likes (Social Blade)
+2026-12-28,sanders,instagram,1018910,false,2026-12-28,https://socialblade.com/instagram/user/sarahhuckabeesanders,

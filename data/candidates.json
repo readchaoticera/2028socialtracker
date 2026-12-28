@@ -814,6 +814,95 @@
           "url": "https://www.threads.com/@tuckercarlson"
         }
       }
+    },
+    {
+      "id": "hawley",
+      "name": "Josh Hawley",
+      "role": "U.S. Senator, Missouri",
+      "party": "R",
+      "accounts": {
+        "x": {
+          "handle": "@HawleyMO",
+          "url": "https://x.com/HawleyMO"
+        },
+        "tiktok": {
+          "status": "none"
+        },
+        "facebook": {
+          "handle": "HawleyMO",
+          "url": "https://www.facebook.com/HawleyMO"
+        },
+        "instagram": {
+          "handle": "@joshhawleymo",
+          "url": "https://www.instagram.com/joshhawleymo/"
+        },
+        "youtube": {
+          "status": "none"
+        },
+        "threads": {
+          "status": "none"
+        }
+      }
+    },
+    {
+      "id": "youngkin",
+      "name": "Glenn Youngkin",
+      "role": "Former Governor of Virginia",
+      "party": "R",
+      "accounts": {
+        "x": {
+          "handle": "@GlennYoungkin",
+          "url": "https://x.com/GlennYoungkin"
+        },
+        "tiktok": {
+          "status": "none"
+        },
+        "facebook": {
+          "handle": "GlennYoungkin",
+          "url": "https://www.facebook.com/GlennYoungkin"
+        },
+        "instagram": {
+          "handle": "@glennyoungkin",
+          "url": "https://www.instagram.com/glennyoungkin/"
+        },
+        "youtube": {
+          "handle": "@GlennYoungkin",
+          "url": "https://www.youtube.com/@GlennYoungkin",
+          "channel_id": "UCHZIRiJ14vMP1-EkpjjdfEw"
+        },
+        "threads": {
+          "status": "none"
+        }
+      }
+    },
+    {
+      "id": "sanders",
+      "name": "Sarah Huckabee Sanders",
+      "role": "Governor of Arkansas",
+      "party": "R",
+      "accounts": {
+        "x": {
+          "handle": "@SarahHuckabee",
+          "url": "https://x.com/SarahHuckabee"
+        },
+        "tiktok": {
+          "status": "none"
+        },
+        "facebook": {
+          "handle": "SarahHuckabeeSanders",
+          "url": "https://www.facebook.com/SarahHuckabeeSanders"
+        },
+        "instagram": {
+          "handle": "@sarahhuckabeesanders",
+          "url": "https://www.instagram.com/sarahhuckabeesanders/"
+        },
+        "youtube": {
+          "status": "none"
+        },
+        "threads": {
+          "status": "none"
+        }
+      }
     }
   ],
   "notes": [
