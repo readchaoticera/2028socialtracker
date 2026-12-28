@@ -288,6 +288,29 @@ td.total .cnt { font-family: var(--serif); font-size: 1rem; }
 .down { color: var(--down); }
 .flat { color: var(--ink-soft); }
 .na { color: var(--ink-faint); font-style: italic; }
+/* ---------- Weekly totals table (both parties) ---------- */
+.weekly-block { margin-top: 44px; }
+.weekly .table-wrap { overflow-x: auto; }
+.weekly table { min-width: 0; }
+.weekly thead th { padding: 10px 12px; }
+.weekly tbody td { vertical-align: middle; padding: 9px 12px; }
+.weekly th.wk, .weekly td.wk { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.weekly td.wk .cnt { font-weight: 600; }
+.weekly td.wk.latest .cnt { font-family: var(--serif); font-size: 1rem; }
+.weekly td.wk .chg { font-size: 0.72rem; }
+.weekly .sticky { position: sticky; left: 0; background: var(--paper-card); z-index: 1; box-shadow: 1px 0 0 var(--line); }
+.weekly thead .sticky { background: var(--paper-tint); z-index: 2; }
+.weekly tbody tr:hover .sticky { background: var(--row-hover); }
+.weekly .cand { align-items: center; min-width: 190px; }
+.weekly .cand-role { display: block; }
+.weekly .avatar { width: 30px; height: 30px; }
+.weekly .avatar.p-D { box-shadow: 0 0 0 2px var(--paper-card), 0 0 0 3px color-mix(in srgb, var(--accent) 45%, var(--line-strong)); }
+.weekly .avatar.p-R { box-shadow: 0 0 0 2px var(--paper-card), 0 0 0 3px color-mix(in srgb, var(--pink) 45%, var(--line-strong)); }
+.ptag { display: inline-block; font-size: 0.66rem; font-weight: 700; padding: 0 5px; border-radius: 4px; margin-left: 6px; vertical-align: 1px; color: #fff; }
+.ptag.p-D { background: var(--accent-dark); }
+.ptag.p-R { background: var(--pink); }
+.weekly th.sortable { white-space: nowrap; }
+@media (max-width: 560px) { .weekly .cand { min-width: 150px; } .weekly .cand-role { display: none; } }
 
 /* ---------- Methodology ---------- */
 .methodology {
@@ -370,6 +393,12 @@ td.total .cnt { font-family: var(--serif); font-size: 1rem; }
         <p class="chart-note" id="v-trend-note" hidden></p>
       </section>
     </div>
+  </section>
+
+  <section class="weekly-block weekly" id="weekly-block" aria-labelledby="weekly-h">
+    <h2 class="block-head" id="weekly-h">Weekly Total Followers</h2>
+    <p class="section-sub" id="weekly-dek"></p>
+    <div class="table-wrap"><table id="weekly-table"></table></div>
   </section>
 
   <section class="methodology">
@@ -746,6 +775,74 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
                     platformsFor: () => VW.platforms })
     : null;
 
+  // ---------- weekly totals table: every candidate, both parties, combined followers per snapshot ----------
+  const WK = (function () {
+    const total = (snap, c) => {
+      let sum = 0, any = false;
+      for (const p of platformsFor(c.party || "D")) {
+        const v = snap.counts[c.id] && snap.counts[c.id][p.id];
+        if (v && v.followers != null) { sum += v.followers; any = true; }
+      }
+      return any ? sum : null;
+    };
+    // Two decimals on millions so weekly moves show (63.22M, not 63.2M); thousands to the nearest K.
+    const fmtWk = n => n == null ? "—" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n);
+    const weeks = SNAPS.map((s, i) => i).reverse();           // newest first
+    const rows = ALL.map(c => ({ c, t: SNAPS.map(s => total(s, c)) }));
+    const first = SNAPS[0];
+    let sortKey = SNAPS.length - 1, sortDir = -1;               // latest week, largest first
+    function sorted() {
+      const key = r => sortKey === "name" ? r.c.name.split(" ").slice(-1)[0] : sortKey === "chg" ? chg(r) : r.t[sortKey];
+      return rows.slice().sort((a, b) => {
+        const x = key(a), y = key(b);
+        if (x == null) return 1; if (y == null) return -1;
+        return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir;
+      });
+    }
+    function chg(r) { const a = r.t[SNAPS.length - 1], b = r.t[0]; return a == null || b == null ? null : a - b; }
+    function th(key, label, cls) {
+      const on = sortKey === key;
+      return `<th class="sortable ${cls || ""}" scope="col" tabindex="0" data-key="${key}" aria-sort="${on ? (sortDir < 0 ? "descending" : "ascending") : "none"}">${label}</th>`;
+    }
+    function render() {
+      document.getElementById("weekly-dek").textContent =
+        `Combined followers and subscribers for every candidate in each weekly snapshot, Democrats and Republicans together. ` +
+        `Small figures show the change from the week before. Click any column heading to sort.`;
+      const head = `<thead><tr>${th("name", "Candidate", "sticky")}` +
+        weeks.map(i => th(i, fmtDateShort(SNAPS[i].date), "wk")).join("") +
+        (SNAPS.length > 1 ? th("chg", "Since " + fmtDateShort(first.date), "wk") : "") + `</tr></thead>`;
+      const body = sorted().map(r => {
+        const pt = r.c.party || "D";
+        const cells = weeks.map(i => {
+          const v = r.t[i], pv = i > 0 ? r.t[i - 1] : null;
+          const d = v != null && pv != null ? v - pv : null;
+          return `<td class="wk${i === SNAPS.length - 1 ? " latest" : ""}"><span class="cnt" title="${fmtFull(v)}">${fmtWk(v)}</span>` +
+            (i > 0 ? `<span class="chg ${dcls(d)}">${d == null ? "" : fmtDelta(d, true)}</span>` : "") + `</td>`;
+        }).join("");
+        const c0 = chg(r), base = r.t[0];
+        const since = SNAPS.length > 1 ? `<td class="wk"><span class="cnt ${dcls(c0)}">${c0 == null ? "—" : fmtDelta(c0, true)}</span>` +
+          `<span class="chg flat">${c0 == null || !base ? "" : (c0 >= 0 ? "+" : "−") + Math.abs(c0 / base * 100).toFixed(1) + "%"}</span></td>` : "";
+        const av = avatar(r.c).replace('class="avatar', `class="avatar p-${pt}`);
+        return `<tr><td class="sticky"><div class="cand">${av}<div><span class="cand-name">${esc(r.c.name)}</span>` +
+          `<span class="ptag p-${pt}" title="${pt === "D" ? "Democrat" : "Republican"}">${pt}</span>` +
+          (r.c.role ? `<span class="cand-role">${esc(r.c.role)}</span>` : "") + `</div></div></td>${cells}${since}</tr>`;
+      }).join("");
+      const t = document.getElementById("weekly-table");
+      t.innerHTML = head + `<tbody>${body}</tbody>`;
+      t.querySelectorAll("th.sortable").forEach(h => {
+        const go = () => {
+          const k = h.dataset.key === "name" || h.dataset.key === "chg" ? h.dataset.key : Number(h.dataset.key);
+          if (k === sortKey) sortDir = -sortDir; else { sortKey = k; sortDir = k === "name" ? 1 : -1; }
+          render();
+        };
+        h.addEventListener("click", go);
+        h.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+      });
+    }
+    return { render };
+  })();
+  WK.render();
+
   // ---------- header ----------
   const asofEl = document.getElementById("asof");  // absent in the embed build (no headline block)
   if (asofEl) asofEl.innerHTML =
@@ -784,7 +881,10 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
     `Latest counts collected ${fmtDate(latest.date)}.`;
 
   if (QS.has("solo")) document.getElementById("party").hidden = true;      // one party only, no switch
-  if (QS.get("methods") === "0") document.querySelector(".methodology").hidden = true;  // methodology shown in one iframe only
+  if (QS.get("methods") === "0") {                                         // methodology and the
+    document.querySelector(".methodology").hidden = true;                   // weekly table shown in
+    document.getElementById("weekly-block").hidden = true;                  // one iframe only
+  }  // methodology shown in one iframe only
   renderAll();
 
   // When embedded (beehiiv page iframe), tell the parent page how tall we are so it can size the
