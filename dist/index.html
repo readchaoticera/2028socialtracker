@@ -104,6 +104,27 @@ a { color: inherit; }
 .subscribe-btn:hover { background: var(--accent-dark); }
 
 main.wrap { padding-block: 0 64px; }
+/* ---------- Audience bubbles (style of the YouTube Data page's bubble chart) ---------- */
+.bubbles-block { margin: 0 0 34px; }
+.bubbles-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.82rem; color: var(--ink-soft); margin: 0 0 10px; }
+.bubbles-legend .lg { display: inline-flex; align-items: center; gap: 6px; }
+.bubbles-legend .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.bubbles-legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
+#bubbles {
+  position: relative; background: var(--paper-card); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 8px; overflow: hidden;
+}
+#bubbles svg { width: 100%; height: auto; display: block; }
+#bubbles circle { cursor: pointer; }
+#bubbles text { pointer-events: none; font-family: var(--sans); fill: #fff; text-anchor: middle; }
+#bubbles text.bn { font-weight: 700; }
+#bubbles text.bv { font-weight: 500; font-variant-numeric: tabular-nums; }
+#bubbles text.out { fill: var(--ink-soft); font-weight: 600; }
+.bubble-tip {
+  position: absolute; pointer-events: none; z-index: 5; background: var(--ink); color: #fff; font-size: 0.8rem;
+  line-height: 1.35; padding: 7px 10px; border-radius: 8px; max-width: 240px;
+  box-shadow: 0 6px 20px rgba(13, 17, 23, 0.25); transition: opacity 0.12s ease;
+}
 .cta {
   background: var(--cta-bg); color: var(--cta-ink); border: 1px solid var(--cta-border);
   border-radius: 14px; padding: 20px 26px; margin: 0 0 30px; font-size: 1.02rem; line-height: 1.5;
@@ -344,6 +365,13 @@ td.total .cnt { font-family: var(--serif); font-size: 1rem; }
     <p>Join <b>17,000+</b> political and media insiders for data-driven insights you can’t get anywhere else.
       <a href="https://chaoticera.news/subscribe" target="_blank" rel="noopener">Subscribe to Chaotic Era here&nbsp;»</a></p>
   </aside>
+
+  <section class="bubbles-block" id="bubbles-block" aria-labelledby="bubbles-h">
+    <h2 class="block-head" id="bubbles-h">Total Audience</h2>
+    <p class="section-sub" id="bubbles-dek"></p>
+    <div class="bubbles-legend" id="bubbles-legend"></div>
+    <div id="bubbles"></div>
+  </section>
 
   <div class="party" id="party" role="group" aria-label="Party"></div>
 
@@ -785,6 +813,164 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
                     platformsFor: () => VW.platforms })
     : null;
 
+  // ---------- audience bubbles: every candidate, sized by combined followers (latest snapshot) ----------
+  // Same look as the YouTube Data page's chart: bubble AREA is proportional to the total, Democrats
+  // in blue and Republicans in pink, each packed as its own cluster (side by side, or stacked on a
+  // phone). Hover or tap for the exact figure.
+  const BUB = (function () {
+    const el = document.getElementById("bubbles");
+    const COL = { D: "#419eff", R: "#fa2c5d" };
+    const darker = hex => { const n = parseInt(hex.slice(1), 16), f = 0.7;
+      return `rgb(${Math.round((n >> 16) * f)},${Math.round(((n >> 8) & 255) * f)},${Math.round((n & 255) * f)})`; };
+    const total = c => {
+      let sum = 0, any = false;
+      for (const p of platformsFor(c.party || "D")) {
+        const v = latest.counts[c.id] && latest.counts[c.id][p.id];
+        if (v && v.followers != null) { sum += v.followers; any = true; }
+      }
+      return any ? sum : 0;
+    };
+    // "63M", "14M", "5.3M", "524K": whole millions from 10M up, one decimal below that.
+    const fmtB = n => n >= 1e7 ? Math.round(n / 1e6) + "M" : n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M"
+      : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n);
+    const lastName = c => { const parts = c.name.split(" "); return parts[parts.length - 1]; };
+    const items = ALL.map(c => ({ c, pt: c.party || "D", t: total(c), nm: lastName(c) })).filter(d => d.t > 0);
+    const maxT = Math.max(...items.map(d => d.t));
+    const RMAX = 130, PAD = 3;
+    items.forEach(d => { d.r = Math.sqrt(d.t / maxT) * RMAX; });
+
+    // Pack one party around (0, 0): the large bubbles first, then the small ones (under about 2.5M)
+    // dropped in from outside at evenly spread angles, so they come to rest on the rim, where
+    // their labels have room. Only the small ones move in that second pass.
+    function relax(set, movable, pull, iters) {
+      for (let it = 0; it < iters; it++) {
+        for (const d of movable) { d.x0 *= 1 - pull(d); d.y0 *= 1 - pull(d); }
+        for (let n = 0; n < 4; n++) for (let i = 0; i < set.length; i++) for (let j = i + 1; j < set.length; j++) {
+          const a = set[i], b = set[j], ma = movable.includes(a), mb = movable.includes(b);
+          if (!ma && !mb) continue;
+          const dx = b.x0 - a.x0, dy = b.y0 - a.y0, dist = Math.hypot(dx, dy) || 0.01, min = a.r + b.r + PAD;
+          if (dist < min) {                                 // push apart, the smaller bubble moves more
+            const m = (min - dist) / dist;
+            let wa = ma && mb ? b.r * b.r / (a.r * a.r + b.r * b.r) : ma ? 1 : 0;
+            a.x0 -= dx * m * wa; a.y0 -= dy * m * wa; b.x0 += dx * m * (1 - wa); b.y0 += dy * m * (1 - wa);
+          }
+        }
+      }
+    }
+    function pack(set) {
+      set.sort((a, b) => b.r - a.r);
+      const big = set.filter(d => d.r >= 0.2 * RMAX), small = set.filter(d => d.r < 0.2 * RMAX);
+      big.forEach((d, i) => { const a = i * 2.4, s = 20 * Math.sqrt(i); d.x0 = Math.cos(a) * s; d.y0 = Math.sin(a) * s; });
+      relax(big, big, () => 0.012, 500);
+      const reach = Math.max(0, ...big.map(d => Math.hypot(d.x0, d.y0) + d.r));
+      // Evenly round the rim; consecutive picks sit far apart (step of 3/8 of a turn, or 2/5 for odd counts).
+      const n = small.length, step = n % 2 ? Math.round(n * 2 / 5) || 1 : Math.round(n * 3 / 8) || 1;
+      small.forEach((d, i) => {
+        const slot = (i * step) % Math.max(1, n), a = -Math.PI / 2 + slot * 2 * Math.PI / Math.max(1, n) + 0.3;
+        d.x0 = Math.cos(a) * (reach + d.r + 4); d.y0 = Math.sin(a) * (reach + d.r + 4);
+      });
+      relax(set, small, () => 0.01, 400);
+    }
+    const box = (set, kx = "x", ky = "y") => set.reduce((b, d) => ({ x0: Math.min(b.x0, d[kx] - d.r), x1: Math.max(b.x1, d[kx] + d.r),
+      y0: Math.min(b.y0, d[ky] - d.r), y1: Math.max(b.y1, d[ky] + d.r) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
+    const sets = PARTIES.map(p => items.filter(d => d.pt === p.id)).filter(s => s.length);
+    sets.forEach(pack);
+
+    const sum = pt => items.filter(d => d.pt === pt).reduce((a, d) => a + d.t, 0);
+    document.getElementById("bubbles-dek").textContent =
+      `Every candidate, sized by combined followers and subscribers across all platforms as of ${fmtDate(latest.date)}. ` +
+      `Hover or tap a bubble for the exact count.`;
+    document.getElementById("bubbles-legend").innerHTML = PARTIES.map(p =>
+      `<span class="lg"><i class="dot" style="background:${COL[p.id]}"></i>${p.label} <b>${fmtB(sum(p.id))}</b></span>`).join("");
+
+    function render() {
+      const W = el.clientWidth - 16;
+      if (W <= 0) return;
+      const stacked = W < 620, GAP = 34;
+      // Place the clusters: side by side (Democrats left), or one above the other on a phone.
+      let off = 0;
+      for (const set of sets) {
+        const b = box(set, "x0", "y0");
+        for (const d of set) {
+          d.x = stacked ? d.x0 - (b.x0 + b.x1) / 2 : d.x0 - b.x0 + off;
+          d.y = stacked ? d.y0 - b.y0 + off : d.y0 - (b.y0 + b.y1) / 2;
+        }
+        off += (stacked ? b.y1 - b.y0 : b.x1 - b.x0) + GAP;
+      }
+      const B = box(items), M = 6;
+      const scale = W / (B.x1 - B.x0 + 2 * M);              // screen px per layout unit
+      const px = n => n / scale;                            // a screen size in layout units
+      const tw = (str, f) => str.length * f * 0.58;         // rough label width in screen px
+
+      // Inside labels where they fit; otherwise a label just outside the bubble, in the first
+      // direction (pointing away from the cluster) that clears every bubble and earlier label.
+      const placed = [];                                    // label boxes, in layout units
+      const hitsCircle = (x0, y0, x1, y1) => items.some(c => {
+        const cx = Math.max(x0, Math.min(c.x, x1)), cy = Math.max(y0, Math.min(c.y, y1));
+        return Math.hypot(c.x - cx, c.y - cy) < c.r + px(1);
+      });
+      const hitsLabel = (x0, y0, x1, y1) => placed.some(q => x0 < q[2] && x1 > q[0] && y0 < q[3] && y1 > q[1]);
+      let circles = "", labels = "", ext = { x0: B.x0, x1: B.x1, y0: B.y0, y1: B.y1 };
+      const centre = set => { const b = box(set); return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; };
+      const centres = Object.fromEntries(sets.map(s => [s[0].pt, centre(s)]));
+      for (const d of items.slice().sort((a, b) => b.r - a.r)) {
+        const rp = d.r * scale, f = COL[d.pt], val = fmtB(d.t);
+        circles += `<circle cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="${d.r.toFixed(1)}" fill="${f}" fill-opacity="0.88" ` +
+                   `stroke="${darker(f)}" stroke-width="${px(0.8).toFixed(2)}" data-id="${d.c.id}"><title>${esc(d.c.name)}: ${fmtFull(d.t)}</title></circle>`;
+        const fs = Math.min(16, Math.max(9, rp / 3.4));
+        if (tw(d.nm, fs) <= rp * 1.8 && fs * 2.1 <= rp * 1.75) {
+          labels += `<text class="bn" x="${d.x.toFixed(1)}" y="${(d.y - px(fs * 0.12)).toFixed(1)}" font-size="${px(fs).toFixed(2)}">${esc(d.nm)}</text>` +
+                    `<text class="bv" x="${d.x.toFixed(1)}" y="${(d.y + px(fs * 0.95)).toFixed(1)}" font-size="${px(fs * 0.86).toFixed(2)}">${val}</text>`;
+          continue;
+        }
+        const ofs = 10.5, str = `${d.nm} ${val}`, lw = px(tw(str, ofs)), lh = px(ofs * 1.25);
+        const [cx, cy] = centres[d.pt], away = Math.atan2(d.y - cy, d.x - cx);
+        // Try right next to the bubble first, then a little further out with a thin pointer line.
+        let done = false;
+        for (const gapPx of [3, 14, 26]) {
+          for (let k = 0; k < 24 && !done; k++) {
+            const a = away + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 12;
+            const ux = Math.cos(a), uy = Math.sin(a), gx = d.x + ux * (d.r + px(gapPx)), gy = d.y + uy * (d.r + px(gapPx));
+            // anchor the label box on the side facing the bubble
+            const x0 = ux > 0.35 ? gx : ux < -0.35 ? gx - lw : gx - lw / 2;
+            const y0 = uy > 0.35 ? gy : uy < -0.35 ? gy - lh : gy - lh / 2;
+            const bx = [x0, y0, x0 + lw, y0 + lh];
+            if (hitsCircle(...bx) || hitsLabel(...bx)) continue;
+            placed.push(bx);
+            ext = { x0: Math.min(ext.x0, bx[0]), x1: Math.max(ext.x1, bx[2]), y0: Math.min(ext.y0, bx[1]), y1: Math.max(ext.y1, bx[3]) };
+            if (gapPx > 3) labels += `<line x1="${(d.x + ux * d.r).toFixed(1)}" y1="${(d.y + uy * d.r).toFixed(1)}" x2="${gx.toFixed(1)}" y2="${gy.toFixed(1)}" ` +
+                                     `stroke="var(--ink-faint)" stroke-width="${px(0.8).toFixed(2)}"></line>`;
+            labels += `<text class="out" x="${(x0 + lw / 2).toFixed(1)}" y="${(y0 + lh * 0.78).toFixed(1)}" font-size="${px(ofs).toFixed(2)}">${esc(str)}</text>`;
+            done = true;
+          }
+          if (done) break;
+        }
+      }
+      const vx = ext.x0 - M, vy = ext.y0 - M, vw = ext.x1 - ext.x0 + 2 * M, vh = ext.y1 - ext.y0 + 2 * M;
+      el.innerHTML = `<svg viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" ` +
+        `role="img" aria-label="Bubble chart of each candidate's combined followers, Democrats in blue, Republicans in pink">${circles}${labels}</svg>` +
+        `<div class="bubble-tip" style="opacity:0"></div>`;
+      const tip = el.querySelector(".bubble-tip");
+      el.querySelectorAll("circle").forEach(ci => {
+        const d = items.find(x => x.c.id === ci.dataset.id);
+        ci.querySelector("title").remove();                 // the styled tip replaces the browser one
+        const show = e => {
+          const rect = el.getBoundingClientRect();
+          tip.innerHTML = `<strong>${esc(d.c.name)}</strong><br>${fmtFull(d.t)} followers · ${d.pt === "D" ? "Democrat" : "Republican"}`;
+          let x = e.clientX - rect.left + 12; if (x > rect.width - 210) x = e.clientX - rect.left - 210;
+          tip.style.left = Math.max(4, x) + "px"; tip.style.top = (e.clientY - rect.top + 12) + "px"; tip.style.opacity = "1";
+        };
+        ci.addEventListener("mousemove", show);
+        ci.addEventListener("click", show);
+        ci.addEventListener("mouseleave", () => { tip.style.opacity = "0"; });
+      });
+    }
+    let lw = 0;
+    window.addEventListener("resize", () => { if (el.clientWidth !== lw) { lw = el.clientWidth; render(); } });
+    return { render };
+  })();
+  BUB.render();
+
   // ---------- weekly totals table: every candidate, both parties, combined followers per snapshot ----------
   const WK = (function () {
     const total = (snap, c) => {
@@ -914,6 +1100,8 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
     `Latest counts collected ${fmtDate(latest.date)}.`;
 
   if (QS.has("solo")) document.getElementById("party").hidden = true;      // one party only, no switch
+  // The paid post stacks a Democrats frame over a Republicans frame: show the bubbles once, in the first.
+  if (QS.has("solo") && QS_PARTY && QS_PARTY.id === "R") document.getElementById("bubbles-block").hidden = true;
   if (QS.get("methods") === "0") {                                         // methodology and the
     document.querySelector(".methodology").hidden = true;                   // weekly table shown in
     document.getElementById("weekly-block").hidden = true;                  // one iframe only
