@@ -291,7 +291,9 @@ td.total .cnt { font-family: var(--serif); font-size: 1rem; }
 /* ---------- Weekly totals table (both parties) ---------- */
 .weekly-block { margin-top: 44px; }
 .weekly .table-wrap { overflow-x: auto; }
-.weekly table { min-width: 0; }
+.weekly table { min-width: 0; width: auto; table-layout: fixed; }
+.weekly thead th.sticky { width: 250px; }
+@media (max-width: 560px) { .weekly thead th.sticky { width: 160px; } .weekly thead th { padding: 10px 8px; } .weekly tbody td { padding: 9px 8px; } }
 .weekly thead th { padding: 10px 12px; }
 .weekly tbody td { vertical-align: middle; padding: 9px 12px; }
 .weekly th.wk, .weekly td.wk { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -309,7 +311,7 @@ td.total .cnt { font-family: var(--serif); font-size: 1rem; }
 .ptag { display: inline-block; font-size: 0.66rem; font-weight: 700; padding: 0 5px; border-radius: 4px; margin-left: 6px; vertical-align: 1px; color: #fff; }
 .ptag.p-D { background: var(--accent-dark); }
 .ptag.p-R { background: var(--pink); }
-.weekly th.sortable { white-space: nowrap; }
+.weekly th.sortable { white-space: normal; }
 @media (max-width: 560px) { .weekly .cand { min-width: 150px; } .weekly .cand-role { display: none; } }
 
 /* ---------- Methodology ---------- */
@@ -787,7 +789,8 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
     };
     // Two decimals on millions so weekly moves show (63.22M, not 63.2M); thousands to the nearest K.
     const fmtWk = n => n == null ? "—" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n);
-    const weeks = SNAPS.map((s, i) => i).reverse();           // newest first
+    const weeks = SNAPS.map((s, i) => i);                      // oldest next to the names, newest last
+    const SHOW = 4;                                             // weeks in view before scrolling (plus the total)
     const rows = ALL.map(c => ({ c, t: SNAPS.map(s => total(s, c)) }));
     const first = SNAPS[0];
     let sortKey = SNAPS.length - 1, sortDir = -1;               // latest week, largest first
@@ -807,10 +810,11 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
     function render() {
       document.getElementById("weekly-dek").textContent =
         `Combined followers and subscribers for every candidate in each weekly snapshot, Democrats and Republicans together. ` +
-        `Small figures show the change from the week before. Click any column heading to sort.`;
+        `Small figures show the change from the week before; total growth is since ${fmtDate(first.date)}. Click any column heading to sort.` +
+        (SNAPS.length > SHOW ? ` Scroll the table sideways for earlier weeks.` : "");
       const head = `<thead><tr>${th("name", "Candidate", "sticky")}` +
         weeks.map(i => th(i, fmtDateShort(SNAPS[i].date), "wk")).join("") +
-        (SNAPS.length > 1 ? th("chg", "Since " + fmtDateShort(first.date), "wk") : "") + `</tr></thead>`;
+        (SNAPS.length > 1 ? th("chg", "Total growth", "wk") : "") + `</tr></thead>`;
       const body = sorted().map(r => {
         const pt = r.c.party || "D";
         const cells = weeks.map(i => {
@@ -828,7 +832,9 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
           (r.c.role ? `<span class="cand-role">${esc(r.c.role)}</span>` : "") + `</div></div></td>${cells}${since}</tr>`;
       }).join("");
       const t = document.getElementById("weekly-table");
+      const wrap = t.parentElement, keep = t.rows.length ? wrap.scrollLeft : null;
       t.innerHTML = head + `<tbody>${body}</tbody>`;
+      fit(keep);
       t.querySelectorAll("th.sortable").forEach(h => {
         const go = () => {
           const k = h.dataset.key === "name" || h.dataset.key === "chg" ? h.dataset.key : Number(h.dataset.key);
@@ -839,6 +845,25 @@ const DATA = {"platforms":[{"id":"x","label":"X"},{"id":"tiktok","label":"TikTok
         h.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
       });
     }
+    // Size the week columns so the latest SHOW weeks plus the total fill the box beside the pinned
+    // name column, and open scrolled to the right end (newest). Earlier weeks sit off to the left.
+    function fit(keep) {
+      const t = document.getElementById("weekly-table"), wrap = t.parentElement;
+      if (!wrap.clientWidth) return;                             // hidden (methods=0 iframe)
+      const cols = t.querySelectorAll("thead th.wk"), nameW = t.querySelector("thead th.sticky").offsetWidth;
+      // On a narrow screen show as many whole columns as fit (at least 84px each), never a sliver.
+      const room = wrap.clientWidth - nameW;
+      const inView = Math.max(1, Math.min(Math.min(SHOW, SNAPS.length) + (SNAPS.length > 1 ? 1 : 0), Math.floor(room / 84)));
+      const w = Math.floor(room / inView);
+      cols.forEach(th => { th.style.width = th.style.minWidth = w + "px"; });
+      t.style.width = (nameW + w * cols.length) + "px";
+      wrap.scrollLeft = keep == null ? wrap.scrollWidth : keep;
+    }
+    let rw = 0;
+    window.addEventListener("resize", () => {
+      const w = document.getElementById("weekly-table").parentElement.clientWidth;
+      if (w !== rw) { rw = w; fit(null); }
+    });
     return { render };
   })();
   WK.render();
